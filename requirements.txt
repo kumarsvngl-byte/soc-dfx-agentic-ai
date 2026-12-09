@@ -1,0 +1,4 @@
+# Python deps (system / venv). Icarus Verilog is an external prerequisite.
+cocotb>=1.9
+requests>=2.28   # optional: only for the Gemini LLM triage path (llm.py)
+matplotlib>=3.5  # experiments figures only

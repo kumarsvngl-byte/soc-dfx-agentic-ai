@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying paper (see paper/main.tex)."
+title: "Soc DFX Agentic AI — Agentic-AI Architecture for SoC Design-for-Testability Verification"
+abstract: >-
+  Multi-agent (planner, pattern, executor, coverage, diagnosis, triage)
+  architecture for cycle-accurate SoC scan/JTAG DFx verification with a
+  deterministic fault-simulation core, shared blackboard memory with
+  save/restore, and optional offline-safe LLM advisory triage.
+version: 1.0.0
+date-released: 2026-12-09
+license: MIT
+authors:
+  - name: "Soc DFX Agentic AI Contributors"
+repository-code: "https://github.com/REPLACE_WITH_OWNER/soc-dfx-agentic-ai"
+keywords:
+  - design-for-testability
+  - scan testing
+  - fault simulation
+  - agentic AI
+  - hardware verification
+  - cocotb

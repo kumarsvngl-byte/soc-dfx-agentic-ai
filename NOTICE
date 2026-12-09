@@ -1,0 +1,17 @@
+Soc DFX Agentic AI — licensing summary
+======================================
+
+* Software (code): MIT License — see LICENSE.
+* Paper manuscript (paper/main.tex and its compiled PDF): Creative
+  Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/ .
+  Draft prepared for IEEE TCAD submission; authors must confirm venue
+  policy and author details before submission.
+* Third-party / standards references are cited in the paper; no
+  third-party code is redistributed except the small RTL/testbench
+  models in rtl/ and tb/, which are part of this repository under MIT.
+* Optional LLM triage (ai_agent/llm.py) calls an external API only if
+  GEMINI_API_KEY is set; no keys or credentials are stored in this repo.
+
+Generated artifacts (sim_build/, results/, coverage.json,
+patterns.json, waves) are regenerable outputs and are git-ignored.

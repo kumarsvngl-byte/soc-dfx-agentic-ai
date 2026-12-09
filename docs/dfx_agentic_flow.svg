@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1250" viewBox="0 0 1700 1250" font-family="DejaVu Sans, Arial, sans-serif">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+  </marker>
+  <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/>
+  </marker>
+  <marker id="arrR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+  </marker>
+</defs>
+
+<rect x="0" y="0" width="1700" height="1250" fill="#f8fafc"/>
+
+<!-- ===== Header ===== -->
+<rect x="0" y="0" width="1700" height="92" fill="#0f2a44"/>
+<text x="42" y="42" font-size="33" font-weight="bold" fill="#ffffff">SoC DFX Verification — Agentic AI Full Flow (v2)</text>
+<text x="42" y="70" font-size="16.5" fill="#bfdbfe">scan · JTAG · test-mode &nbsp;|&nbsp; deterministic core (exact fault-sim) &nbsp;|&nbsp; optional LLM &nbsp;|&nbsp; offline-safe</text>
+<text x="1658" y="42" font-size="15" fill="#93c5fd" text-anchor="end">dfx_wrapped_soc</text>
+<text x="1658" y="65" font-size="15" fill="#93c5fd" text-anchor="end">soc_top + u_scan · 8 cocotb tests</text>
+
+<!-- feedback channel (top) -->
+<path d="M1530,150 L1530,120 L850,120 L850,143" fill="none" stroke="#b45309" stroke-width="3" marker-end="url(#arrR)"/>
+<rect x="985" y="96" width="430" height="26" rx="6" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+<text x="1200" y="114" font-size="14" fill="#92400e" text-anchor="middle">not met → new seed + targeted patterns · max 3 iter</text>
+
+<!-- ===== Row 1: main pipeline ===== -->
+<!-- Box 1 ENTRY -->
+<g>
+  <rect x="30" y="150" width="280" height="150" rx="18" fill="#334155"/>
+  <text x="52" y="184" font-size="20" font-weight="bold" fill="#ffffff">1 · ENTRY</text>
+  <text x="52" y="212" font-size="15" fill="#e2e8f0">CLI orchestrator</text>
+  <text x="52" y="234" font-size="15" fill="#e2e8f0">agent_core/main.py</text>
+  <text x="52" y="260" font-size="13.5" fill="#cbd5e1">--target · --seed · --no-llm</text>
+  <text x="52" y="281" font-size="13.5" fill="#cbd5e1">--skip-sim · --waves · --test-filter</text>
+</g>
+<!-- Box 2 PLANNER -->
+<g>
+  <rect x="370" y="150" width="280" height="150" rx="18" fill="#6d28d9"/>
+  <text x="392" y="184" font-size="20" font-weight="bold" fill="#ffffff">2 · PLANNER AGENT</text>
+  <text x="392" y="212" font-size="15" fill="#ede9fe">parse scan_chain.v</text>
+  <text x="392" y="234" font-size="15" fill="#ede9fe">jtag_tap.v · soc_top.v</text>
+  <text x="392" y="260" font-size="13.5" fill="#ddd6fe">flops · C/O 100% · 18 fault sites</text>
+  <text x="392" y="281" font-size="13.5" fill="#ddd6fe">limitations[] · access_points[]</text>
+</g>
+<!-- Box 3 PATTERN -->
+<g>
+  <rect x="710" y="150" width="280" height="150" rx="18" fill="#b45309"/>
+  <text x="732" y="184" font-size="20" font-weight="bold" fill="#ffffff">3 · PATTERN AGENT</text>
+  <text x="732" y="212" font-size="15" fill="#fff7ed">directed + seeded random</text>
+  <text x="732" y="234" font-size="15" fill="#fff7ed">fault_sim greedy compaction</text>
+  <text x="732" y="260" font-size="13.5" fill="#ffedd5">73 candidates → 0x55</text>
+  <text x="732" y="281" font-size="13.5" fill="#86efac">fault coverage 100% (18/18)</text>
+</g>
+<!-- Box 4 EXECUTOR -->
+<g>
+  <rect x="1050" y="150" width="280" height="150" rx="18" fill="#1d4ed8"/>
+  <text x="1072" y="184" font-size="20" font-weight="bold" fill="#ffffff">4 · EXECUTOR AGENT</text>
+  <text x="1072" y="212" font-size="15" fill="#dbeafe">cocotb DFx suite · 8 tests</text>
+  <text x="1072" y="234" font-size="15" fill="#dbeafe">DFX_PATTERNS_JSON env</text>
+  <text x="1072" y="260" font-size="13.5" fill="#bfdbfe">SEED · results.xml · sim log</text>
+  <text x="1072" y="281" font-size="13.5" fill="#86efac">8/8 PASS ✓</text>
+</g>
+<!-- Box 5 CLOSURE -->
+<g>
+  <rect x="1390" y="150" width="280" height="150" rx="18" fill="#065f46"/>
+  <text x="1412" y="184" font-size="20" font-weight="bold" fill="#ffffff">5 · CLOSURE GATE</text>
+  <text x="1412" y="212" font-size="15" fill="#d1fae5">sim passed?</text>
+  <text x="1412" y="234" font-size="15" fill="#d1fae5">AND fault cov ≥ target?</text>
+  <text x="1412" y="262" font-size="13.5" fill="#a7f3d0">YES → report + DONE ✓</text>
+  <text x="1412" y="283" font-size="13.5" fill="#fde68a">NO → expand pool (top loop)</text>
+</g>
+<!-- Row1 arrows -->
+<path d="M312,225 L360,225" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M652,225 L700,225" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M992,225 L1040,225" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M1332,225 L1380,225" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+
+<!-- ===== Inter-row bus ===== -->
+<path d="M1190,302 L1190,378 L290,378 L290,432" fill="none" stroke="#334155" stroke-width="3" marker-end="url(#arr)"/>
+<path d="M850,378 L850,432" stroke="#334155" stroke-width="3" marker-end="url(#arr)"/>
+<path d="M1410,378 L1410,432" stroke="#334155" stroke-width="3" marker-end="url(#arr)"/>
+<text x="395" y="366" font-size="14" fill="#334155">results.xml · sim log · coverage.json</text>
+<!-- Diagnosis <-> Pattern feedback (two-way at x=880) -->
+<path d="M885,432 L885,310" fill="none" stroke="#b91c1c" stroke-width="3" marker-end="url(#arrR)"/>
+<text x="896" y="375" font-size="13.5" fill="#b91c1c">targeted candidates ↑</text>
+
+<!-- ===== Row 2: supporting agents ===== -->
+<g>
+  <rect x="30" y="440" width="520" height="170" rx="18" fill="#0f766e"/>
+  <text x="54" y="476" font-size="20" font-weight="bold" fill="#ffffff">COVERAGE AGENT</text>
+  <text x="54" y="506" font-size="15" fill="#ccfbf1">merged coverage.json (tb_soc + dfx_tb)</text>
+  <text x="54" y="532" font-size="15" fill="#ccfbf1">DFx bins 11/12 hit (91.7%) · gaps advisory</text>
+  <text x="54" y="558" font-size="13.5" fill="#99f6e4">gap: jtag_shifted_32_bits · functional gaps: 13</text>
+  <text x="54" y="582" font-size="13.5" fill="#99f6e4">never gates closure (by design)</text>
+</g>
+<g>
+  <rect x="590" y="440" width="520" height="170" rx="18" fill="#b91c1c"/>
+  <text x="614" y="476" font-size="20" font-weight="bold" fill="#ffffff">DIAGNOSIS AGENT</text>
+  <text x="614" y="506" font-size="15" fill="#fee2e2">readback XOR-diff → exact flop (deposit model)</text>
+  <text x="614" y="532" font-size="15" fill="#fee2e2">signature matching → fault candidate set</text>
+  <text x="614" y="558" font-size="13.5" fill="#fecaca">undetected faults → advice + suggested patterns</text>
+  <text x="614" y="582" font-size="13.5" fill="#fecaca">feeds PatternAgent next iteration ↑</text>
+</g>
+<g>
+  <rect x="1150" y="440" width="520" height="170" rx="18" fill="#475569"/>
+  <text x="1174" y="476" font-size="20" font-weight="bold" fill="#ffffff">TRIAGE AGENT</text>
+  <text x="1174" y="506" font-size="15" fill="#e2e8f0">rules first: X-prop · scan mismatch · RTL limits</text>
+  <text x="1174" y="532" font-size="15" fill="#e2e8f0">optional Gemini root-cause (llm.py only)</text>
+  <text x="1174" y="558" font-size="13.5" fill="#cbd5e1">no key / no network → skipped, never blocks</text>
+  <text x="1174" y="582" font-size="13.5" fill="#cbd5e1">known limits: scan_reg no reset · TAP no exit</text>
+</g>
+<path d="M552,525 L580,525" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M1112,525 L1140,525" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+
+<!-- dashed bus to infrastructure -->
+<path d="M290,612 L290,668 M850,612 L850,668 M1410,612 L1410,668 M170,668 L1530,668" stroke="#64748b" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>
+<!-- ===== Infrastructure band ===== -->
+<rect x="960" y="652" width="340" height="32" fill="#f8fafc"/>
+<text x="1130" y="673" font-size="14.5" font-weight="bold" fill="#475569" text-anchor="middle">agents read/write · SHARED INFRASTRUCTURE</text>
+<g>
+  <rect x="30" y="732" width="395" height="190" rx="16" fill="#ffffff" stroke="#0f2a44" stroke-width="3"/>
+  <text x="54" y="770" font-size="19" font-weight="bold" fill="#0f2a44">BLACKBOARD</text>
+  <text x="54" y="798" font-size="14.5" fill="#334155">shared memory · saved every iteration</text>
+  <text x="54" y="824" font-size="14" fill="#475569">plan · iterations[] · coverage</text>
+  <text x="54" y="848" font-size="14" fill="#475569">diagnosis · triage · events</text>
+  <text x="54" y="876" font-size="13.5" fill="#64748b">results/blackboard.json</text>
+  <text x="54" y="900" font-size="13.5" fill="#64748b">all agents read / write ↑↓</text>
+</g>
+<g>
+  <rect x="445" y="732" width="395" height="190" rx="16" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+  <text x="469" y="770" font-size="19" font-weight="bold" fill="#334155">TOOLS LAYER (pure)</text>
+  <text x="469" y="798" font-size="14.5" fill="#334155">JSON in / out · no agent state</text>
+  <text x="469" y="824" font-size="14" fill="#475569">parse results.xml · read coverage</text>
+  <text x="469" y="848" font-size="14" fill="#475569">XOR diff · fault_sim compaction</text>
+  <text x="469" y="876" font-size="13.5" fill="#64748b">fault-sim exact vs RTL (18/18)</text>
+  <text x="469" y="900" font-size="13.5" fill="#64748b">reusable by future LLM planner</text>
+</g>
+<g>
+  <rect x="860" y="732" width="395" height="190" rx="16" fill="#ffffff" stroke="#7c3aed" stroke-width="3"/>
+  <text x="884" y="770" font-size="19" font-weight="bold" fill="#7c3aed">LLM — OPTIONAL</text>
+  <text x="884" y="798" font-size="14.5" fill="#334155">llm.py = only LLM-calling module</text>
+  <text x="884" y="824" font-size="14" fill="#475569">Gemini via GEMINI_API_KEY</text>
+  <text x="884" y="848" font-size="14" fill="#475569">triage enrichment only · advisory text</text>
+  <text x="884" y="876" font-size="13.5" fill="#64748b">never a pass/fail input</text>
+  <text x="884" y="900" font-size="13.5" fill="#64748b">no key → deterministic fallback</text>
+</g>
+<g>
+  <rect x="1275" y="732" width="395" height="190" rx="16" fill="#ffffff" stroke="#1d4ed8" stroke-width="3"/>
+  <text x="1299" y="770" font-size="19" font-weight="bold" fill="#1d4ed8">DUT / TESTBENCH</text>
+  <text x="1299" y="798" font-size="14.5" fill="#334155">soc_top · scan_chain · jtag_tap</text>
+  <text x="1299" y="824" font-size="14" fill="#475569">dfx_wrapped_soc (soc + u_scan)</text>
+  <text x="1299" y="848" font-size="14" fill="#475569">tb_soc agents/checkers · dfx ScanAgent</text>
+  <text x="1299" y="876" font-size="13.5" fill="#64748b">8 cocotb DFx tests · Icarus + cocotb 2.0</text>
+  <text x="1299" y="900" font-size="13.5" fill="#64748b">patterns.json → DFX_PATTERNS_JSON</text>
+</g>
+<path d="M227,668 L227,724 M642,668 L642,724 M1057,668 L1057,724 M1472,668 L1472,724" stroke="#64748b" stroke-width="2.5" stroke-dasharray="7 6" fill="none"/>
+
+<!-- ===== Outputs ===== -->
+<rect x="30" y="952" width="1640" height="86" rx="16" fill="#0f2a44"/>
+<text x="54" y="986" font-size="18" font-weight="bold" fill="#ffffff">OUTPUTS</text>
+<text x="54" y="1016" font-size="15" fill="#bfdbfe">results/dfx_report.md · dfx_report.json &nbsp;&nbsp;|&nbsp;&nbsp; blackboard.json &nbsp;&nbsp;|&nbsp;&nbsp; patterns.json / patterns_iter*.json &nbsp;&nbsp;|&nbsp;&nbsp; sim_iter*.log · results_iter*.xml &nbsp;&nbsp;|&nbsp;&nbsp; coverage.json</text>
+
+<!-- ===== Footer ===== -->
+<rect x="30" y="1062" width="1640" height="150" rx="16" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+<text x="54" y="1098" font-size="18" font-weight="bold" fill="#065f46">VERIFIED BASELINE — 2026-12-09</text>
+<text x="54" y="1128" font-size="15.5" fill="#334155">1 pattern (0x55) from 73 candidates → 18/18 stuck-at faults = 100% · cocotb 8/8 PASS · DFx coverage bins 11/12 · exit 0</text>
+<text x="54" y="1156" font-size="15.5" fill="#334155">Run: cd dfx_verification &amp;&amp; python3 -m ai_agent.orchestrator --target 0.95 --seed 42</text>
+<text x="54" y="1184" font-size="15.5" fill="#334155">Design doc: docs/dfx_agentic_architecture.md &nbsp;·&nbsp; Source diagram: docs/dfx_agentic_flow.svg</text>
+</svg>
