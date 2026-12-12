@@ -1,0 +1,160 @@
+{
+  "E1": {
+    "per_file": {
+      "dfx_wrapped_soc.v": {
+        "modules": [
+          "dfx_wrapped_soc"
+        ],
+        "signal_decls": 16,
+        "always_sequential": 0,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "gpio.v": {
+        "modules": [
+          "gpio"
+        ],
+        "signal_decls": 4,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "jtag_tap.v": {
+        "modules": [
+          "jtag_tap"
+        ],
+        "signal_decls": 6,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "scan_chain.v": {
+        "modules": [
+          "scan_chain"
+        ],
+        "signal_decls": 5,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "soc_top.v": {
+        "modules": [
+          "soc_top"
+        ],
+        "signal_decls": 12,
+        "always_sequential": 0,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "spi.v": {
+        "modules": [
+          "spi"
+        ],
+        "signal_decls": 5,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "timer.v": {
+        "modules": [
+          "timer"
+        ],
+        "signal_decls": 5,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      },
+      "uart.v": {
+        "modules": [
+          "uart"
+        ],
+        "signal_decls": 5,
+        "always_sequential": 1,
+        "always_combinational": 0,
+        "method": "regex-fallback (ValueError)"
+      }
+    },
+    "totals": {
+      "files": 8,
+      "modules": 8,
+      "signal_decls": 58,
+      "always_sequential": 6,
+      "always_combinational": 0
+    }
+  },
+  "E2": {
+    "nodes": 8,
+    "edges": 6,
+    "top_degree": [
+      [
+        "soc_top",
+        6
+      ],
+      [
+        "dfx_wrapped_soc",
+        1
+      ],
+      [
+        "gpio",
+        1
+      ],
+      [
+        "jtag_tap",
+        1
+      ],
+      [
+        "spi",
+        1
+      ]
+    ],
+    "edges_list": [
+      [
+        "dfx_wrapped_soc",
+        "soc_top"
+      ],
+      [
+        "soc_top",
+        "gpio"
+      ],
+      [
+        "soc_top",
+        "jtag_tap"
+      ],
+      [
+        "soc_top",
+        "spi"
+      ],
+      [
+        "soc_top",
+        "timer"
+      ],
+      [
+        "soc_top",
+        "uart"
+      ]
+    ]
+  },
+  "E3": {
+    "auc": 0.8543000000000001,
+    "detection_rate_at_95pct": 0.7,
+    "false_positive_rate": 0.1,
+    "per_kind_detection": {
+      "deadlock": 1.0,
+      "clock": 0.94,
+      "reset": 0.82,
+      "handshake": 0.04
+    },
+    "n_normal_train": 200,
+    "n_normal_test": 100,
+    "n_anomalous": 200
+  },
+  "E4": {
+    "corpus_files": 8,
+    "corpus_bytes": 3692,
+    "vocab_size": 255,
+    "corpus_tokens": 902,
+    "compression_tokens_per_byte": 0.24431202600216684,
+    "roundtrip_token_stable": true
+  },
+  "seed": 42
+}

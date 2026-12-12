@@ -1,0 +1,239 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{AI-Native Semiconductor Cognition Platform: Towards
+Autonomous RTL Verification and Waveform Intelligence}
+
+\author{\IEEEauthorblockN{Sandeep Kumar Vangala}
+\IEEEauthorblockA{SmartSoC Solutions Pvt. Ltd.\\
+Bengaluru, India\\
+sandeep.vangala@smartsocs.com}
+\and
+\IEEEauthorblockN{Karanam Uma Rani}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+kumarani@mrdu.edu.in}
+\and
+\IEEEauthorblockN{Geethu K. S.}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+geethukarunasudhamony@gmail.com}
+\and
+\IEEEauthorblockN{M. Santosh Kumar}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+mskreddy.ece@mrdu.edu.in}}
+
+\maketitle
+
+\begin{abstract}
+Verification of modern SoCs is dominated by manual waveform
+inspection and fragmented automation scripts. This paper presents
+a semiconductor cognition platform prototype that turns RTL and
+simulation traces into machine-learning-ready structure: semantic
+RTL parsing with PyVerilog, a module dependency graph, temporal
+waveform features with unsupervised anomaly detection, and a BPE
+tokenizer trained on the Verilog corpus. On this repository's
+8-module SoC RTL set, the parser extracts 8 modules, 58 signal
+declarations, and 6 clocked always blocks; the dependency graph
+contains 8 nodes and 6 detected instantiation edges. An
+IsolationForest trained only on normal traces separates injected
+waveform anomalies with AUC 0.854 (70.0\% detection at a 95th
+percentile normal threshold; deadlock 100\%, clock-stop 94\%,
+reset 82\%, but transient handshake violations only 4\%---a
+limitation we analyze). A BPE tokenizer trained on the 3.7\,KB
+RTL corpus (255-token vocabulary, 0.244 tokens/byte) round-trips
+losslessly at token level. We explicitly do not claim trained
+transformer or graph-neural models: those stages are defined,
+their inputs are prepared and measured here, and training is
+reported as future work with concrete next steps.
+\end{abstract}
+
+\begin{IEEEkeywords}
+RTL verification, semantic parsing, PyVerilog, waveform anomaly
+detection, Isolation Forest, BPE tokenizer, hardware graph
+\end{IEEEkeywords}
+
+\section{Introduction}
+Modern SoCs combine protocol fabrics, processors, accelerators,
+multiple clock domains, and DFT structures, while debug still
+relies on manual waveform inspection and assertion triage
+\cite{ieee1800,chateda2024}. A useful AI layer for verification
+must first convert RTL and traces into structured, measurable
+form: parsed semantics, dependency graphs, temporal features, and
+tokenized hardware language. Only then can learned models
+(anomaly detectors today; transformers/GNNs as future work)
+operate on stable inputs.
+
+This paper prototypes that conversion pipeline end-to-end on a
+real, openly released RTL set (UART/SPI/GPIO/timer/JTAG/scan SoC
+plus wrapper, 8 Verilog files) and measures each stage. The
+contribution is the measured substrate---parser, graph, temporal
+features, anomaly detector, tokenizer---with honest negative
+results (transient handshake anomalies evade aggregate features)
+that define the next modeling steps.
+
+\section{Related Work}
+PyVerilog \cite{takamaeda2015} provides Python AST processing for
+Verilog (parsing, elaboration, dataflow), the basis of our
+semantic stage. cocotb \cite{cocotb} supplies simulation traces.
+Isolation Forest \cite{liu2008} is the standard unsupervised
+anomaly detector we evaluate. Transformer hardware language
+modeling \cite{vaswani2017} and LLM-agent EDA frameworks
+\cite{chateda2024} motivate the tokenizer stage; we prepare its
+corpus/tokenizer and do not claim a trained transformer.
+
+\section{Platform Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. RTL is parsed
+semantically; module instantiations form a dependency graph;
+simulation traces become temporal features for anomaly detection;
+and the RTL corpus trains a byte-pair-encoding (BPE) tokenizer
+for future language-model stages.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/architecture.png}
+\caption{Cognition-platform pipeline stages measured in this work
+(E1--E4). Learned transformer/GNN stages consume these outputs
+and are future work, not claimed results.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Semantic RTL Intelligence}
+PyVerilog parses each RTL file (\texttt{VerilogParser}); module
+names, declarations/ports, and always blocks are counted from the
+AST, with a regex fallback per file (recorded in the artifact).
+Clocked (\texttt{posedge}) always blocks are counted as sequential
+and the remainder as combinational. Table~\ref{tab:parse}
+summarizes the 8-file corpus: 8 modules (one per file), 58 signal
+declarations, and 6 always blocks, all clocked in this RTL set
+(combinational logic appears as continuous assignments, which we
+do not count as always blocks). Instantiation edges detected by
+our lightweight detector form a graph of 8 nodes and 6 edges
+(\texttt{soc\_top} $\rightarrow$ UART/SPI/GPIO/timer/JTAG,
+wrapper $\rightarrow$ \texttt{soc\_top}); the parameterized scan
+instantiation syntax is a known detector limitation.
+
+\begin{table}[!t]
+\caption{Semantic parse totals over 8 RTL files (E1/E2).}
+\label{tab:parse}
+\centering
+\begin{tabular}{lc}
+\toprule
+Metric & Value \\
+\midrule
+Files / modules & 8 / 8 \\
+Signal declarations & 58 \\
+Clocked always blocks & 6 \\
+Combinational always blocks & 0 \\
+Dependency graph nodes / edges & 8 / 6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Temporal Features and Anomaly Detection}
+Cycle traces (200 cycles: clk, rst, valid, ready, err) are
+generated for normal operation and four injected anomaly classes
+(deadlock/stall, clock freeze, reset stuck, transient handshake
+violation; 50 traces each). Ten aggregate temporal features are
+extracted (transition rates per signal, reset fraction, stall
+fraction and maximum run, ready-without-valid rate, error rate).
+An IsolationForest \cite{liu2008} is trained \emph{only} on 200
+normal traces; the threshold is the 95th percentile of normal
+training scores.
+
+On held-out data (100 normal, 200 anomalous), AUC is 0.854,
+detection at threshold is 70.0\% with 10.0\% false positives on
+test normals. Per class: deadlock 100\%, clock-stop 94\%, reset
+82\%, but handshake violations only 4\% (Fig.~\ref{fig:anom}).
+The failure mode is instructive: one-cycle valid-drop/spurious-ready
+events are diluted by 200-cycle aggregate features. Windowed or
+event-sequence features---not more trees---are the fix, and are
+scoped as future work.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/anomaly_scores.pdf}
+\caption{IsolationForest anomaly scores: normal test traces vs.\
+injected anomalies (dashed: 95th-percentile normal threshold).}
+\label{fig:anom}
+\end{figure}
+
+\section{RTL Tokenizer}
+A BPE tokenizer \cite{vaswani2017} (Whitespace pre-tokenizer,
+vocab target 1000, min.\ frequency 2) is trained on the 3,692-byte
+Verilog corpus. The learned vocabulary contains 255 tokens; the
+corpus encodes to 902 tokens (0.244 tokens/byte), and
+decode$\rightarrow$re-encode is token-stable. This establishes the
+input representation for future transformer training
+\cite{vaswani2017}; corpus scale (3.7\,KB, 8 files) is the binding
+constraint and is reported as such.
+
+\section{Discussion}
+\textbf{What is measured:} parsing, graph extraction, temporal
+features, unsupervised anomaly detection (AUC 0.854 with a clear
+per-class breakdown), and tokenizer training---all reproducible
+from the released artifact. \textbf{What is not claimed:} no
+trained transformer, GNN, or ``AGI'' component is evaluated;
+earlier draft language implying autonomous reasoning is withdrawn
+in favor of the measured pipeline above. \textbf{Limitations:}
+synthetic traces/anomalies; aggregate features miss transients
+(handshake 4\%); instantiation detector misses parameterized
+instantiations; tiny RTL corpus for tokenization.
+
+\section{Conclusion}
+The cognition-platform substrate---semantic RTL parsing, hardware
+graph extraction, temporal waveform features with unsupervised
+anomaly detection, and an RTL BPE tokenizer---is implemented and
+measured on an open 8-module SoC RTL set. Results define both a
+usable anomaly-detection baseline (AUC 0.854) and the precise
+gaps (transient events, corpus scale) that learned sequence and
+graph models must address next.
+
+\section*{Code and Data Availability}
+Code, seeded generators, and results are available at
+\url{https://github.com/kumarsvngl-byte/soc-dfx-agentic-ai/tree/main/papers_previous/paper2_cognition}
+under the MIT License (manuscript: CC~BY~4.0). Environment:
+\texttt{papers\_previous/ENVIRONMENT.md} in the same repository.
+
+\section*{Acknowledgment}
+The authors acknowledge the use of AI-assisted language tools
+(Muse Ember~1.1 via OpenCode) for drafting and editing support.
+All technical contributions, experiments, and conclusions were
+developed and verified by the authors, who take full responsibility
+for the manuscript.
+
+\begin{thebibliography}{00}
+\bibitem{takamaeda2015} S.~Takamaeda-Yamazaki, ``PyVerilog: A
+Python-based hardware design processing toolkit,'' in \emph{Proc.
+Asia-Pacific Conf. Circuits and Systems (APCCAS)}, 2015.
+
+\bibitem{liu2008} F.~T. Liu, K.~M. Ting, and Z.-H. Zhou,
+``Isolation forest,'' in \emph{Proc. IEEE Int. Conf. Data Mining
+(ICDM)}, 2008, pp.~413--422.
+
+\bibitem{vaswani2017} A.~Vaswani \emph{et al.}, ``Attention is
+all you need,'' in \emph{Adv. Neural Inf. Process. Syst.
+(NeurIPS)}, 2017, pp.~5998--6008.
+
+\bibitem{cocotb} Cocotb developers, ``cocotb documentation.''
+[Online]. Available: \url{https://docs.cocotb.org}
+
+\bibitem{ieee1800} \emph{IEEE Standard for SystemVerilog---Unified
+Hardware Design, Specification, and Verification Language},
+IEEE Std.~1800-2023, 2023.
+
+\bibitem{chateda2024} H.~Wu, Z.~He, X.~Zhang, X.~Yao, S.~Zheng,
+H.~Zheng, and B.~Yu, ``ChatEDA: A large language model powered
+autonomous agent for EDA,'' \emph{IEEE Trans. Comput.-Aided Des.
+Integr. Circuits Syst.}, vol.~43, no.~10, pp.~3184--3197, Oct.
+2024, doi:10.1109/TCAD.2024.3383347.
+\end{thebibliography}
+
+\end{document}
