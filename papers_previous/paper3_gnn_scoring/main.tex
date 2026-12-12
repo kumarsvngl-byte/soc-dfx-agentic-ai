@@ -1,0 +1,261 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{AI-Driven Graph-Based Framework for Intelligent SoC
+Verification and Automated Root-Cause Debugging}
+
+\author{\IEEEauthorblockN{Sandeep Kumar Vangala}
+\IEEEauthorblockA{SmartSoC Solutions Pvt. Ltd.\\
+Bengaluru, India\\
+sandeep.vangala@smartsocs.com}
+\and
+\IEEEauthorblockN{Karanam Uma Rani}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+kumarani@mrdu.edu.in}
+\and
+\IEEEauthorblockN{Geethu K. S.}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+geethukarunasudhamony@gmail.com}
+\and
+\IEEEauthorblockN{M. Santosh Kumar}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+mskreddy.ece@mrdu.edu.in}}
+
+\maketitle
+
+\begin{abstract}
+Root-cause localization from simulation traces is a bottleneck in
+SoC verification: engineers inspect waveforms signal by signal
+while failures often originate in a single faulted signal whose
+effects propagate through the design. This paper presents a
+graph-based debugging framework that models a protocol FSM design
+as a signal dependency graph, extracts per-signal features
+(expectation mismatch, backpressure, temporal anomaly, graph
+centrality), applies one fixed mean-aggregation propagation round
+in the style of graph convolutional networks, and ranks signals by
+a weighted score. The propagation weights are hand-set, not
+learned; we therefore claim a graph-scoring method, not a trained
+GNN. On a cycle-accurate model of a 3-state transaction FSM with
+six injected signal-fault types (180 cases), the ranking places
+the true faulted signal first in 91.1\% of cases and within the
+top three in 100\%, versus 15.0\%/37.8\% for random ranking,
+7.8\%/16.7\% for toggle-count ranking, and 0\%/16.7\% for
+centrality alone. Clock-stop faults are hardest (46.7\% top-1)
+because freezing propagates anomalies to state signals. All
+results are seeded and reproducible from the released artifact.
+\end{abstract}
+
+\begin{IEEEkeywords}
+SoC verification, graph neural networks, root-cause localization,
+cocotb, waveform analysis, automated debugging
+\end{IEEEkeywords}
+
+\section{Introduction}
+Heterogeneous SoCs integrate protocol fabrics, controllers,
+accelerators, and memory subsystems whose interactions make
+failures hard to localize from raw waveforms
+\cite{ieee1800,chateda2024}. Manual waveform inspection scales
+poorly: a single faulted signal corrupts protocol handshakes and
+state encodings downstream, so the visible symptom site is
+seldom the cause site.
+
+Graph representations are a natural fit: signals and modules are
+nodes, dependencies are edges, and fault effects propagate along
+edges---the same structure exploited by graph convolutional
+networks \cite{kipf2017}. This paper studies how far a
+\emph{fixed, untrained} graph scorer gets on a representative
+protocol FSM, before any claim of learned graph models. Our
+contributions are: (1) a signal-dependency graph model with
+expectation-mismatch features derived from the DUT protocol model;
+(2) a measured comparison against random, toggle-count, and
+centrality baselines over 180 injected-fault cases; and (3) an
+honest failure analysis (clock-stop propagation) showing where
+scoring breaks and learned models are needed.
+
+\section{Related Work}
+Graph convolutional networks aggregate neighbor features to
+classify nodes \cite{kipf2017}; LLM/agent EDA frameworks such as
+ChatEDA \cite{chateda2024} and self-validating testbench
+generation \cite{correctbench2025} automate tool interaction but
+do not localize signal-level root causes from traces. cocotb
+\cite{cocotb} provides the simulation layer assumed for trace
+capture in larger designs. Our scorer borrows only the
+mean-aggregation propagation form; unlike learned GNNs, no
+parameters are trained---weights are fixed and reported.
+
+\section{Framework}
+Fig.~\ref{fig:arch} shows the pipeline: cycle simulation captures
+per-cycle signal values; a dependency graph is built from the RTL
+structure; features are propagated one aggregation round and
+combined into a ranking score; the top-ranked signals are reported
+as root-cause candidates.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/architecture.png}
+\caption{Graph-based debugging pipeline. Faults are injected at
+the simulator (red dashed) with the faulted signal as ground truth.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{DUT}
+The device under test (DUT) is a 3-state transaction FSM:
+state~0 asserts \texttt{ready} and accepts \texttt{valid}
+(transition to state~2 if \texttt{tlp==0xAA}, else state~1);
+state~1 is an idle bubble; state~2 pulses \texttt{error}.
+Reset forces state~0 with outputs cleared. This is intentionally
+small: it isolates ranking behavior from design scale, and we do
+not claim PCIe/DDR/NoC-scale behavior from it.
+
+\subsection{Signal Graph and Features}
+Nodes are eight signals (\texttt{clk, rst, valid, ready, error,
+tlp\_eq, state0, state1}); 14 dependency edges encode driver/load
+relations from the FSM equations (e.g.\ \texttt{clk}$\rightarrow$
+\texttt{state0/state1}, \texttt{tlp\_eq}$\rightarrow$\texttt{state0},
+\texttt{state0}$\rightarrow$\texttt{ready/error}).
+
+Per node we compute: \textbf{E} expectation mismatch (cycles where
+the node disagrees with its protocol expectation, e.g.\ ready must
+be 1 in state~0, error must pulse in state~2, clk must alternate,
+tlp\_eq must track \texttt{tlp==0xAA}); \textbf{B} backpressure
+involvement (stall fraction \texttt{valid}$\wedge\neg$\texttt{ready}
+for handshake nodes); \textbf{T} temporal anomaly (transition-rate
+$z$-score vs.\ a normal-trace baseline, after propagation below);
+\textbf{C} degree centrality.
+
+\subsection{Propagation and Scoring}
+In GNN-style mean aggregation \cite{kipf2017}, one \emph{fixed}
+round smooths the anomaly feature over neighbors:
+\begin{equation}
+T'_v = \tfrac12 T_v + \tfrac12 \operatorname{mean}_{u\in N(v)} T_u .
+\end{equation}
+No weights are learned ($\sigma$ is identity). The score is
+\begin{equation}
+\mathrm{Score}(v) = .40\hat E + .25\hat B + .20\hat T + .15\hat C,
+\end{equation}
+where $\hat\cdot$ denotes per-trace min--max normalization across
+nodes. Signals are ranked by decreasing score.
+
+\section{Experiments}
+Cycle traces (120 cycles) are generated by a Python model of the
+FSM (seeded); stimulus uses \texttt{valid} with probability 0.7
+and \texttt{tlp} drawn from $\{0x10,0x20,0xAA,0xAA,\text{random}\}$.
+Six persistent signal faults are injected (30 cases each, 180
+total): \texttt{ready} stuck-at-0, \texttt{valid} stuck-at-1,
+\texttt{error} stuck-at-0, clock stop (clock frozen, DUT held),
+\texttt{rst} stuck-at-1, and \texttt{tlp\_eq} stuck-at-0.
+Baselines: random ranking (empirical, seeded), transition-count
+ranking, and centrality-only ranking. Metrics: Top-1 and Top-3
+accuracy (true faulted signal ranked first / in top three).
+
+\begin{table}[!t]
+\caption{Root-cause localization (180 fault cases).}
+\label{tab:ranking}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Method & Top-1 & Top-3 \\
+\midrule
+\textbf{Proposed score} & \textbf{91.1\%} & \textbf{100\%} \\
+Toggle-count & 7.8\% & 16.7\% \\
+Centrality-only & 0.0\% & 16.7\% \\
+Random & 15.0\% & 37.8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Fig.~\ref{fig:rank} and Table~\ref{tab:ranking} summarize results.
+The proposed score dominates both baselines overall. Per fault
+(Top-1): ready\_sa0, valid\_sa1, error\_sa0, rst\_sa1, and tlp\_eq\_sa0
+are 30/30 each; clock-stop is 14/30 (46.7\%)---when the clock
+freezes, state/output signals also stop transitioning, so their
+temporal anomalies rival the clock's own, and the true node lands
+in the top three but not always first. Toggle-count ranking is
+near-useless here (7.8\% Top-1) because faulted signals often go
+\emph{quiet} rather than toggle excessively; centrality alone is
+static and cannot localize.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/ranking_curves.pdf}
+\caption{Localization rate by ranking method (Top-1 and Top-3).}
+\label{fig:rank}
+\end{figure}
+
+\section{Discussion and Limitations}
+\textbf{Untrained scorer.} Propagation is a single fixed mean
+round over hand-designed features; presenting it as a trained GNN
+would be inaccurate. Learned weights (supervised on labeled fault
+traces, e.g.\ with GCN layers \cite{kipf2017}) are the natural
+next step and may specifically fix clock-stop disambiguation.
+\textbf{Scale.} One 3-state FSM, eight signals, synthetic stimulus;
+industrial designs need graph construction from RTL at scale and
+protocol-aware expectations per interface. \textbf{Weights.}
+$\alpha$--$\delta$ equivalents (.40/.25/.20/.15) are hand-set;
+sensitivity analysis is future work. \textbf{Debug time.} We do
+not claim the unverified hours-to-minutes figures of earlier
+drafts; measured evidence here is ranking accuracy only.
+
+\section{Conclusion}
+A graph-based scorer with expectation-mismatch features localizes
+injected signal faults in a protocol FSM with 91.1\% Top-1 and
+100\% Top-3 accuracy over 180 cases, far above toggle/centrality/
+random baselines, with clock-stop propagation as the identified
+hard case. The result supports graph-structured scoring as a
+serious baseline for learned GNN debugging, whose training is
+left as explicit future work.
+
+\section*{Code and Data Availability}
+Code, seeded generators, and results are available at
+\url{https://github.com/kumarsvngl-byte/soc-dfx-agentic-ai/tree/main/papers_previous/paper3_gnn_scoring}
+under the MIT License (manuscript: CC~BY~4.0).
+
+\section*{Acknowledgment}
+The authors acknowledge the use of AI-assisted language tools
+(Muse Ember~1.1 via OpenCode) for drafting and editing support.
+All technical contributions, experiments, and conclusions were
+developed and verified by the authors, who take full responsibility
+for the manuscript.
+
+\begin{thebibliography}{00}
+\bibitem{kipf2017} T.~N. Kipf and M.~Welling, ``Semi-supervised
+classification with graph convolutional networks,'' in \emph{Proc.
+Int. Conf. Learning Representations (ICLR)}, 2017.
+
+\bibitem{cocotb} Cocotb developers, ``cocotb documentation.''
+[Online]. Available: \url{https://docs.cocotb.org}
+
+\bibitem{ieee1800} \emph{IEEE Standard for SystemVerilog---Unified
+Hardware Design, Specification, and Verification Language},
+IEEE Std.~1800-2023, 2023.
+
+\bibitem{russell2021} S.~Russell and P.~Norvig, \emph{Artificial
+Intelligence: A Modern Approach}, 4th ed. Pearson, 2021.
+
+\bibitem{chateda2024} H.~Wu, Z.~He, X.~Zhang, X.~Yao, S.~Zheng,
+H.~Zheng, and B.~Yu, ``ChatEDA: A large language model powered
+autonomous agent for EDA,'' \emph{IEEE Trans. Comput.-Aided Des.
+Integr. Circuits Syst.}, vol.~43, no.~10, pp.~3184--3197, Oct.
+2024, doi:10.1109/TCAD.2024.3383347.
+
+\bibitem{correctbench2025} R.~Qiu, G.~L. Zhang, R.~Drechsler,
+U.~Schlichtmann, and B.~Li, ``CorrectBench: Automatic testbench
+generation with functional self-correction using LLMs for HDL
+design,'' in \emph{Proc. Design, Automation and Test in Europe
+Conf. (DATE)}, 2025, doi:10.23919/DATE64628.2025.10992873.
+
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, ``Scikit-learn:
+Machine learning in Python,'' \emph{J. Mach. Learn. Res.},
+vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}

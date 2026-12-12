@@ -1,0 +1,68 @@
+{
+  "methods": {
+    "proposed_score": {
+      "top1": 164,
+      "top3": 180,
+      "n": 180,
+      "top1_rate": 0.9111111111111111,
+      "top3_rate": 1.0
+    },
+    "toggle_count": {
+      "top1": 14,
+      "top3": 30,
+      "n": 180,
+      "top1_rate": 0.07777777777777778,
+      "top3_rate": 0.16666666666666666
+    },
+    "centrality_only": {
+      "top1": 0,
+      "top3": 30,
+      "n": 180,
+      "top1_rate": 0.0,
+      "top3_rate": 0.16666666666666666
+    },
+    "random": {
+      "top1": 27,
+      "top3": 68,
+      "n": 180,
+      "top1_rate": 0.15,
+      "top3_rate": 0.37777777777777777
+    }
+  },
+  "per_fault_top1": {
+    "ready_sa0": {
+      "top1": 30,
+      "n": 30
+    },
+    "valid_sa1": {
+      "top1": 30,
+      "n": 30
+    },
+    "error_sa0": {
+      "top1": 30,
+      "n": 30
+    },
+    "clk_stop": {
+      "top1": 14,
+      "n": 30
+    },
+    "rst_sa1": {
+      "top1": 30,
+      "n": 30
+    },
+    "tlp_eq_sa0": {
+      "top1": 30,
+      "n": 30
+    }
+  },
+  "graph_nodes": 8,
+  "graph_edges": 14,
+  "weights": {
+    "E": 0.4,
+    "B": 0.25,
+    "T": 0.2,
+    "C": 0.15,
+    "M": 0.0
+  },
+  "n_fault_cases": 180
+}
