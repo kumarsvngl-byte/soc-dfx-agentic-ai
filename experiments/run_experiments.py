@@ -267,7 +267,8 @@ def e8_runtime_breakdown():
 
     plan8 = timed("PlannerAgent.build_plan",
                   lambda: _planner.build_plan(ROOT / "rtl"))
-    tmp_out = OUT / "_tmp_patterns.json"
+    import tempfile as _tf
+    tmp_out = Path(_tf.mkstemp(suffix=".json")[1])
     for n in (8, 32, 64):
         plan = {"scan_chain": {"name": "chain_0", "length": n}}
         timed("PatternAgent.generate",
@@ -286,10 +287,15 @@ def e8_runtime_breakdown():
     bb.set_plan(plan8)
     bb.record_iteration({"patterns": [0x55], "fault_coverage": 1.0,
                          "undetected_faults": [], "sim_passed": True})
-    tmp_bb = OUT / "_tmp_blackboard.json"
+    tmp_bb = Path(_tf.mkstemp(suffix=".json")[1])
     timed("Blackboard.save", lambda: bb.save(tmp_bb))
     timed("Blackboard.load+recap",
           lambda: DfxBlackboard.load(tmp_bb).recap())
+    for _t in (tmp_out, tmp_bb):
+        try:
+            _t.unlink()
+        except OSError:
+            pass
     return {"plan8_length": plan8["scan_chain"]["length"]}
 
 

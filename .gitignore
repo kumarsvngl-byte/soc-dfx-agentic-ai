@@ -22,3 +22,5 @@ paper/*.out
 paper/*.synctex.gz
 paper/*.bbl
 paper/*.blg
+
+experiments/results/_tmp_*
