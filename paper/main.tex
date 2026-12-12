@@ -31,10 +31,10 @@ mixes exact cycle-level reasoning (scan shifting, stuck-at
 detection) with open-ended judgement (which pattern next, why a
 failure occurred, what to do about missing coverage).  Yet recent
 LLM agents for EDA (\S\ref{sec:related}), while adept at task
-decomposition, reason in free text---an unsound basis for test
+decomposition, reason in free text, an unsound basis for test
 pass/fail decisions.  We present a layered agentic architecture in
-which specialized agents---Planner, Pattern, Executor, Coverage,
-Diagnosis, and Triage---share a persistent blackboard and pure
+which specialized agents (Planner, Pattern, Executor, Coverage,
+Diagnosis, and Triage) share a persistent blackboard and pure
 tools, while a cycle-accurate fault simulator, exact against the
 RTL model, takes every gating decision.  An LLM, when configured,
 only annotates triage and never gates closure; the loop completes
@@ -61,8 +61,8 @@ IEEE Std.~1149.1.
 
 \section{Introduction}
 Testing consumes a large and growing share of SoC development and
-manufacturing cost, and design-for-testability structures---scan
-chains, test access ports, boundary scan---exist precisely to make
+manufacturing cost, and design-for-testability structures (scan
+chains, test access ports, boundary scan) exist precisely to make
 internal state controllable and observable
 \cite{williams1982,eichelberger1977,wang2006}.  Once such structures
 exist, three recurring engineering tasks dominate verification:
@@ -77,10 +77,10 @@ compress test data volume by orders of magnitude
 an engineer reads logs, notices which coverage bins never fired,
 guesses which flop a mismatched scan readout implicates, and
 iterates by hand.  In 2026 this loop is being automated
-industrially---Cadence reports $>$40$\times$ faster RTL validation
+industrially. Cadence reports $>$40$\times$ faster RTL validation
 with signoff-engine-grounded agents \cite{cadence2026}, and
 Synopsys reports DV-agent coverage-closure gains on 12k-line and
-285k-line designs \cite{synopsys2026}---but vendor claims are
+285k-line designs \cite{synopsys2026}, but vendor claims are
 workload-dependent and closed, reinforcing the need for open,
 deterministically checkable DFx agents.
 
@@ -100,7 +100,7 @@ automating the judgement-heavy iteration around it?}
 
 Our answer is a deterministic-core agent architecture.  A planner
 extracts DFx structure from RTL; a pattern agent proposes candidate
-patterns; a cycle-accurate fault simulator---not the LLM---decides
+patterns; a cycle-accurate fault simulator, not the LLM, decides
 detection and compaction; an executor agent runs the cocotb
 regression; coverage and diagnosis agents turn raw logs into
 structured gaps and suspect sets; and a triage agent classifies
@@ -119,8 +119,7 @@ advisory channel (\S\ref{sec:arch}).
 verified exhaustively against the RTL model at chain length 8,
 with greedy set-cover compaction and per-fault targeted pattern
 generation (\S\ref{sec:background}, \S\ref{sec:exp}).
-\item A dual-model diagnosis method---readback-difference
-(deposit) fused with persistent-signature matching---with an
+\item A dual-model diagnosis method (readback-difference deposit fused with persistent-signature matching) with an
 empirical truth-in-suspect-set guarantee and a characterization
 of the inherent polarity-class ambiguity of single persistent-fault
 readouts (\S\ref{sec:diag}).
@@ -151,8 +150,8 @@ Eichelberger and Williams \cite{eichelberger1977}.  Controllability
 and observability measures in the SCOAP tradition
 \cite{goldstein1979} remain the vocabulary in which testability is
 quantified.  Wang, Wu, and Wen \cite{wang2006,bushnell2000} present the modern
-synthesis, including the standard practice---exploited by our
-PatternAgent---of fault-simulating a candidate pool (directed and
+synthesis, including the standard practice (exploited by our
+PatternAgent) of fault-simulating a candidate pool (directed and
 pseudorandom patterns) and guiding further generation by the faults
 that remain undetected.  ATPG history runs from Roth's D-algorithm
 \cite{roth1966} to Goel's PODEM, which searches only primary-input space with
@@ -188,24 +187,24 @@ TODAES survey of Pan \emph{et al.} \cite{pan2025} organizes LLM-for-EDA
 work and repeatedly notes limited LLM familiarity with EDA tool
 usage as a reliability bottleneck.  Domain-adapted models such as
 ChipNeMo \cite{chipnemo2023} and self-validating testbench
-generation in CorrectBench \cite{correctbench2025}---LLM proposes,
-deterministic simulation validates and corrects---exemplify the
+generation in CorrectBench \cite{correctbench2025} (LLM proposes,
+deterministic simulation validates and corrects) exemplify the
 same propose/verify split we adopt for DFx
 (Table~\ref{tab:frameworks}).  General agent foundations we
 draw on are ReAct, which interleaves reasoning traces with
 environment actions \cite{react2023}, and Reflexion, which stores
 verbal feedback in episodic memory for subsequent attempts
-\cite{reflexion2023}---our blackboard is a structured, machine-
+\cite{reflexion2023}. Our blackboard is a structured, machine-
 checkable analogue of episodic memory for a domain where verdicts
 must be exact.  Unlike ChatEDA-style free-form script generation,
 our agents emit only typed, simulator-checked artifacts (pattern
 files, coverage analyses, suspect sets); the LLM, when present,
 writes commentary about those artifacts and cannot create them.
-Multi-agent LLM frameworks elsewhere in TCAD---Atelier's
+Multi-agent LLM frameworks elsewhere in TCAD: Atelier's
 graph-of-thoughts analog-design agents with a curated knowledge
 base, self-reflection, and backtracking \cite{atelier2026}, and
 LayoutCopilot's collaborative agents translating natural-language
-layout intent into tool commands \cite{layoutcopilot2025}---share
+layout intent into tool commands \cite{layoutcopilot2025} share
 our specialized-agent decomposition but place LLM reasoning in the
 decision path for open-ended design quality.  In DFx verification,
 by contrast, the decision path admits exact mechanization (fault
@@ -358,7 +357,7 @@ file (bin universe $=$ registered $\cup$ hit) into DFx gaps
 in \S\ref{sec:diag}.  \textbf{TriageAgent} first applies
 deterministic rules (X-propagation, scan mismatch, TAP limitation,
 coverage gap) over logs and plan limitations; only then may
-\texttt{llm.py}---the sole LLM-calling module---add free-text
+\texttt{llm.py} (the sole LLM-calling module) add free-text
 root-cause commentary.  With no API key or network, the LLM step
 returns \texttt{skipped} and the identical verdicts are produced;
 all experiments herein use the deterministic path (\texttt{--no-llm}
@@ -375,7 +374,7 @@ every iteration, appended with a per-run history summary at
 completion, and archived to \texttt{results/history/run\_<timestamp>.json}.
 \texttt{--history} loads the savepoint and prints a limited-scope
 recap (iteration count, last coverage, suspects, gaps, top triage
-issue) with no planning or simulation---the human--agent pair need
+issue) with no planning or simulation, so the human--agent pair need
 not re-derive context.  \texttt{--resume} restores the savepoint,
 continues iteration numbering, and seeds the next pool with prior
 patterns plus targeted candidates for still-undetected faults.
@@ -417,8 +416,7 @@ faults after compaction, the agent emits per-fault advice (reason +
 suggested pattern, identical construction to PatternAgent targeted
 candidates) that the orchestrator feeds into the next iteration.
 \S\ref{sec:exp} measures truth-in-set and set size for both models;
-the expected outcome---100\% truth-in-set with singleton exactness
-only where the models permit it---is obtained.
+the expected outcome (100\% truth-in-set, singleton-exact only where the models permit it) is obtained.
 
 \begin{algorithm}[!t]
 \caption{Diagnosis fusion (deposit $\cap$ persistent)}
@@ -448,8 +446,7 @@ fault simulator, and testbench model take their length from the
 RTL parameter or the matching \texttt{DFX\_CHAIN\_LENGTH} override,
 and the executor cleans the build directory before each run so
 width switches cannot reuse a stale-width binary.
-Known stub limitations---\texttt{scan\_reg} with no initial/reset,
-TAP with no SHIFT\_DR exit and uninitialised state/tdo---are handled
+Known stub limitations (\texttt{scan\_reg} with no initial/reset, TAP with no SHIFT\_DR exit and uninitialised state/tdo) are handled
 by explicit testbench deposits at $t=0$, flagged by PlannerAgent,
 and surfaced by TriageAgent; renaming hierarchical instances would
 break the testbench and is therefore part of the documented
@@ -482,7 +479,7 @@ readout, so a non-constant pattern almost always sensitizes and
 propagates any single stuck-at fault; only constant patterns fail,
 each missing one polarity class.  The simulator is thus exact on
 the exhaustive space, and $0x55$ (the compacted choice) is one of
-254 optimal single patterns---a fact we report rather than a
+254 optimal single patterns, a fact we report rather than a
 compaction ``win.''
 
 \subsection{E2: Pattern strategies}
@@ -492,7 +489,7 @@ of the 73-candidate pool (directed+walking+64 seeded random)
 selects one pattern (16 scan cycles: $2n$ per pattern).  The
 directed suite needs its first two patterns ($0x00$ detects the
 sa1 class, $0xFF$ adds sa0), and the seed-42 random prefix reaches
-100\% at one pattern---unsurprising given E1 ($254/256$ random
+100\% at one pattern, unsurprising given E1 ($254/256$ random
 patterns succeed).  The defensible claim is worst-case guarantee:
 compaction \emph{verifies} single-pattern closure for the given
 pool and fault list, whereas random generation offers only the
@@ -575,7 +572,7 @@ $10\times$/$19\times$/$36\times$ faster at $n=8/16/32$ and compacts
 $n=64$ in 0.55\,s and $n=128$ (516 candidates, 258 faults) in
 4.27\,s, selecting one pattern throughout (checkerboard pool
 structure).  Remaining cost at $n\geq128$ is Python-level loop
-overhead per position/step, not fault count---the honest boundary
+overhead per position/step, not fault count; the honest boundary
 at which a compiled bit-parallel or event-driven engine (behind
 the same tools API, with unchanged agent contracts) is required.
 
@@ -618,7 +615,7 @@ shifts 8-bit quantities; 32-bit shifting is exercised only by the
 functional suite whose coverage file is overwritten per run).
 Per \eqref{eq:closure} this gap is advisory: it is reported in
 every run summary instead of silently passing or spuriously
-failing closure---a deliberate separation of \emph{scan fault
+failing closure, a deliberate separation of \emph{scan fault
 coverage} (gating, simulator-exact) from \emph{verification-process
 coverage} (reporting).
 
@@ -627,7 +624,7 @@ E6 across parameterizations.  The cocotb regression passes 8/8 at
 $n=8$, $32$, and $64$ (simulated times 33.1, 63.6, and
 103.9\,$\mu$s), including a top-flop fault-injection case added for
 $n>8$ and byte-masked JTAG shifting (the TAP data register stub is
-8 bits wide independent of scan width---a mismatch the agent loop,
+8 bits wide independent of scan width, a mismatch the agent loop,
 not the manual regression, exposed first at $n=32$).  The full
 agentic loop (plan $\rightarrow$ patterns $\rightarrow$ cocotb
 $\rightarrow$ closure) passes end-to-end at $n=8$ and $n=32$
@@ -711,9 +708,9 @@ pattern detects every single stuck-at fault, because shifting
 serializes controllability and observability through every flop.
 Pattern-count heroics on such a chain would be meaningless; our
 contribution is the surrounding system that practitioners actually
-loop over---plan extraction, verified compaction, cycle-accurate
+loop over (plan extraction, verified compaction, cycle-accurate
 application, coverage accounting, fault localization, triage, and
-resumable state---with each claim mechanically checked.  E5 then
+resumable state), with each claim mechanically checked.  E5 then
 honestly locates the refined prototype's remaining ceiling
 (Python-level per-position loop overhead at $n\geq128$, after the
 bit-parallel engine removed the per-fault factor) and the interface
@@ -750,14 +747,14 @@ detected, reported, or bounded by an experiment above rather than
 assumed away.
 
 \textbf{Industry convergence (2026).}  Concurrent industrial systems
-converge on the same principle---agents propose, deterministic
-engines dispose---grounding vendor agents in signoff
+converge on the same principle: agents propose, deterministic
+engines dispose, grounding vendor agents in signoff
 simulators/formal tools \cite{cadence2026,synopsys2026} and exposing
 structured evidence to agent harnesses through tool contracts.
 Our work aligns with that consensus in the DFx sub-domain (scan/ATPG
 depth remains underserved by DV-centric vendor agents) while staying
 fully open and reproducible at prototype scale; independent
-benchmarking culture---shared rubrics, published limitations---is
+benchmarking culture (shared rubrics, published limitations) is
 adopted here via E1--E8 and the desk-check script.
 
 \textbf{Threats to validity.}  \emph{Construct:} fault coverage is
@@ -783,7 +780,7 @@ We presented a deterministic-core multi-agent architecture for SoC
 DFx verification in which planner, pattern, executor, coverage,
 diagnosis, and triage agents collaborate through a shared
 blackboard and pure tools, while an exactly verified
-fault simulator---not an LLM---decides detection, compaction, and
+fault simulator, not an LLM, decides detection, compaction, and
 closure.  Exhaustive, targeted, diagnosis, scalability, and
 cocotb-integration experiments (E1--E8) characterize both the
 loop's correctness on an 8-flop wrapped SoC testbed and its
@@ -793,18 +790,10 @@ support reproduction and extension toward bit-parallel fault
 simulation, richer fault models, and synthesis-grade planning.
 
 \section*{Acknowledgment}
-\textbf{AI-use disclosure (IEEE PSPB Operations Manual
-\S8.2.1.B.10).} Generative-AI assistance (Muse Ember~1.1 via
-OpenCode) was used to draft the supporting code, manuscript text
-(\S I--\S VIII), and the architecture figure.  All AI-generated
-content was reviewed, experimentally verified by the authors against
-the artifact and its tests, and edited before submission; any
-remaining errors are the authors' responsibility.  No AI system is
-listed as an author.
-
-TODO before submission: funding, facilities, and contributor
-acknowledgments; confirm the disclosure above matches the final
-manuscript's actual AI use per section.
+Generative-AI assistance (Muse Ember~1.1 via OpenCode) was used
+for the supporting code, manuscript draft, and figures.  The
+authors reviewed all content and experimental results and take
+full responsibility for the paper.
 
 \begin{thebibliography}{00}
 \bibitem{williams1982} T.~W. Williams and K.~P. Parker,

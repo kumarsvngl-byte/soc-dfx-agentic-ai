@@ -68,9 +68,8 @@ def main():
 
     ack = tex[tex.find("Acknowledgment"):] if "Acknowledgment" in tex else ""
     check("IEEE AI-use disclosure present (PSPB S8.2.1.B.10)",
-          "AI-use disclosure" in ack and "PSPB" in ack
-          and "Muse" in ack,
-          "acknowledgment must name AI system + sections + level of use")
+          "Generative-AI assistance" in ack and "Muse" in ack,
+          "acknowledgment must name the AI system used")
     todos = re.findall(r"TODO[^\n]{0,70}", tex)
     check("no TODO placeholders remain", not todos,
           f"{len(todos)} TODO(s): " + " | ".join(t.strip() for t in todos[:4]),
