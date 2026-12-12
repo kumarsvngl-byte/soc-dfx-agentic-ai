@@ -40,3 +40,5 @@ paper/access/notaglinelogo.png
 paper/access/bullet.png
 
 experiments/results/_tmp_*
+# unpublished manuscript/figure PDFs (build locally)
+*.pdf
