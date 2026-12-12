@@ -56,6 +56,16 @@ def main():
     check("all figure files exist", not missing_figs,
           ", ".join(missing_figs))
 
+    # TCAD regular-paper rules (CEDA): abstract 100-250 words,
+    # 4-8 keywords, <=14 pages including future bios.
+    abs_m = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex, re.S)
+    abs_words = len(re.findall(r"[A-Za-z0-9'./-]+", abs_m.group(1))) if abs_m else 0
+    check("TCAD abstract 100-250 words", 100 <= abs_words <= 250,
+          f"{abs_words} words")
+    kw_m = re.search(r"\\begin\{IEEEkeywords\}(.*?)\\end\{IEEEkeywords\}", tex, re.S)
+    kw = [k for k in kw_m.group(1).split(",") if k.strip()] if kw_m else []
+    check("TCAD keywords 4-8", 4 <= len(kw) <= 8, f"{len(kw)} keywords")
+
     ack = tex[tex.find("Acknowledgment"):] if "Acknowledgment" in tex else ""
     check("IEEE AI-use disclosure present (PSPB S8.2.1.B.10)",
           "AI-use disclosure" in ack and "PSPB" in ack
@@ -88,6 +98,8 @@ def main():
             if pages:
                 print(f"[INFO] PDF pages: {pages.group(1)}, "
                       f"words~{len(txt.split())}")
+                check("TCAD page limit <=14 (incl. future bios)",
+                      int(pages.group(1)) <= 14, f"{pages.group(1)} pages")
         except Exception as exc:  # pdfinfo/pdftotext optional
             print(f"[WARN] pdf checks skipped: {exc}")
             WARN.append("pdf checks skipped")

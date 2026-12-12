@@ -198,6 +198,101 @@ def e5_scalability():
     return results
 
 
+def e7_diagnosis_scaling():
+    """E7: diagnosis accuracy vs chain length (deposit + persistent)."""
+    agent = DiagnosisAgent()
+    out = {}
+    for n in (8, 32, 64):
+        mask = (1 << n) - 1
+        alt_even = sum(1 << i for i in range(0, n, 2))
+        pats = [0, mask, alt_even, mask ^ alt_even,
+                1 << (n - 1), 1 << (n // 2)]
+        bits = list(range(n)) if n == 8 else \
+            sorted({0, 1, 7, 8, n // 2, n - 2, n - 1} & set(range(n)))
+        total = in_set = single = 0
+        sizes = []
+        for pat in pats:
+            for bit in bits:
+                stuck = 1 - ((pat >> bit) & 1)
+                r = agent.diagnose(pat, pat ^ (1 << bit), n)
+                total += 1
+                sizes.append(len(r["primary_suspects"]))
+                if f"q{bit}_sa{stuck}" in r["primary_suspects"]:
+                    in_set += 1
+                if r["primary_suspects"] == [f"q{bit}_sa{stuck}"]:
+                    single += 1
+        faults = fault_sim.fault_list(n)
+        step = max(1, len(faults) // 24)
+        sampled = faults[::step][:24]
+        p_in = p_total = 0
+        p_sizes = []
+        for f in sampled:
+            pat = pattern_agent.targeted_candidates([f.id], n)[0]
+            obs = fault_sim.readout_value(pat, n, f)
+            r = agent.diagnose(pat, obs, n)
+            p_total += 1
+            p_sizes.append(len(r["primary_suspects"]))
+            if f.id in r["primary_suspects"]:
+                p_in += 1
+        row("E7", chain_length=n, model="deposit", cases=total,
+            truth_in_suspect_set_rate=in_set / total,
+            singleton_exact_rate=single / total,
+            avg_suspect_set_size=round(sum(sizes) / len(sizes), 3))
+        row("E7", chain_length=n, model="persistent", cases=p_total,
+            truth_in_suspect_set_rate=p_in / p_total,
+            avg_suspect_set_size=round(sum(p_sizes) / len(p_sizes), 3))
+        out[str(n)] = {"deposit_truth": in_set / total,
+                       "deposit_singleton": single / total,
+                       "deposit_avg_set": sum(sizes) / len(sizes),
+                       "persistent_truth": p_in / p_total,
+                       "persistent_avg_set": sum(p_sizes) / len(p_sizes)}
+    return out
+
+
+def e8_runtime_breakdown():
+    """E8: per-component wall time (offline agents; executor excluded)."""
+    import os as _os
+    _os.environ.pop("DFX_CHAIN_LENGTH", None)  # planner at RTL default
+    from ai_agent import planner as _planner
+    from ai_agent.blackboard import DfxBlackboard
+    from ai_agent.coverage_agent import CoverageAgent
+    from ai_agent.triage_agent import rule_based_triage
+
+    def timed(label, fn, **kw):
+        t0 = time.perf_counter()
+        result = fn()
+        dt_ms = (time.perf_counter() - t0) * 1000
+        row("E8", component=label, runtime_ms=round(dt_ms, 3), **kw)
+        return result
+
+    plan8 = timed("PlannerAgent.build_plan",
+                  lambda: _planner.build_plan(ROOT / "rtl"))
+    tmp_out = OUT / "_tmp_patterns.json"
+    for n in (8, 32, 64):
+        plan = {"scan_chain": {"name": "chain_0", "length": n}}
+        timed("PatternAgent.generate",
+              lambda p=plan, nn=n: pattern_agent.generate(
+                  p, tmp_out, seed=42, target=1.0,
+                  n_random=max(64, 2 * nn)),
+              chain_length=n)
+    timed("CoverageAgent.analyze",
+          lambda: CoverageAgent().run(ROOT / "coverage.json", plan8))
+    timed("TriageAgent.rule_based",
+          lambda: rule_based_triage(
+              {"passed": True, "errors": [], "tests_run": 8},
+              plan8, {"fault_coverage": 1.0, "target_coverage": 0.95,
+                      "undetected_faults": []}))
+    bb = DfxBlackboard(0.95, 42)
+    bb.set_plan(plan8)
+    bb.record_iteration({"patterns": [0x55], "fault_coverage": 1.0,
+                         "undetected_faults": [], "sim_passed": True})
+    tmp_bb = OUT / "_tmp_blackboard.json"
+    timed("Blackboard.save", lambda: bb.save(tmp_bb))
+    timed("Blackboard.load+recap",
+          lambda: DfxBlackboard.load(tmp_bb).recap())
+    return {"plan8_length": plan8["scan_chain"]["length"]}
+
+
 def e6_integration():
     tests = tools.parse_results_xml(ROOT / "results.xml")
     cov = tools.read_coverage_file(ROOT / "coverage.json")
@@ -272,6 +367,8 @@ def main():
     e4 = e4_diagnosis()
     e5 = e5_scalability()
     e6 = e6_integration()
+    e7 = e7_diagnosis_scaling()
+    e8 = e8_runtime_breakdown()
     make_figures(e2, e5)
 
     with open(OUT / "experiments.csv", "w", newline="") as fh:
@@ -285,7 +382,8 @@ def main():
                "E3_targeted_detects": e3,
                "E4": e4, "E5": e5,
                "E6_tests": len(e6["tests"]),
-               "E6_coverage": e6["coverage_status"]}
+               "E6_coverage": e6["coverage_status"],
+               "E7": e7, "E8": e8}
     (OUT / "summary.json").write_text(json.dumps(summary, indent=2))
     print("Wrote", OUT / "summary.json", "and", FIGS / "fig_*.pdf")
 

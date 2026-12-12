@@ -1,0 +1,190 @@
+{
+  "created_at": "2026-12-12T22:50:56",
+  "target_coverage": 0.95,
+  "seed": 42,
+  "plan": {
+    "limitations": [
+      {
+        "id": "scan_no_initial",
+        "severity": "info",
+        "evidence": "scan_chain.v scan_reg has no initial/reset value",
+        "recommendation": "TB deposits scan_reg=0 at t=0; add an initial block or scan reset in RTL."
+      },
+      {
+        "id": "jtag_no_shift_dr_exit",
+        "severity": "info",
+        "evidence": "jtag_tap.v has no SHIFT_DR exit states (no UPDATE_DR/SELECT_DR/EXIT1_DR)",
+        "recommendation": "Documented stub limitation; TB deposits state=RESET at t=0 and operates only RESET->IDLE->SHIFT_DR."
+      },
+      {
+        "id": "jtag_no_initial",
+        "severity": "info",
+        "evidence": "jtag_tap.v state/tdo have no initial/reset value",
+        "recommendation": "TB deposits state=RESET, tdo=0 at t=0 (see tb_soc env); add power-on reset in RTL."
+      }
+    ],
+    "access_points": [
+      {
+        "name": "tck",
+        "direction": "input",
+        "range": null,
+        "via": "jtag_tap"
+      },
+      {
+        "name": "tms",
+        "direction": "input",
+        "range": null,
+        "via": "jtag_tap"
+      },
+      {
+        "name": "tdi",
+        "direction": "input",
+        "range": null,
+        "via": "jtag_tap"
+      },
+      {
+        "name": "tdo",
+        "direction": "output",
+        "range": null,
+        "via": "jtag_tap"
+      }
+    ],
+    "scan_chain": {
+      "name": "chain_0",
+      "module": "scan_chain",
+      "length": 8,
+      "register": "scan_reg",
+      "flops": [
+        {
+          "name": "scan_reg[0]",
+          "position": 0,
+          "shifts_to_observe": 0
+        },
+        {
+          "name": "scan_reg[1]",
+          "position": 1,
+          "shifts_to_observe": 1
+        },
+        {
+          "name": "scan_reg[2]",
+          "position": 2,
+          "shifts_to_observe": 2
+        },
+        {
+          "name": "scan_reg[3]",
+          "position": 3,
+          "shifts_to_observe": 3
+        },
+        {
+          "name": "scan_reg[4]",
+          "position": 4,
+          "shifts_to_observe": 4
+        },
+        {
+          "name": "scan_reg[5]",
+          "position": 5,
+          "shifts_to_observe": 5
+        },
+        {
+          "name": "scan_reg[6]",
+          "position": 6,
+          "shifts_to_observe": 6
+        },
+        {
+          "name": "scan_reg[7]",
+          "position": 7,
+          "shifts_to_observe": 7
+        }
+      ],
+      "ports": [],
+      "controllable_flops": 8,
+      "observable_flops": 8,
+      "controllability": 1.0,
+      "observability": 1.0,
+      "max_observability_latency_cycles": 7,
+      "fault_sites": 18,
+      "length_source": "rtl WIDTH param",
+      "has_initial_value": false
+    },
+    "jtag_tap": {
+      "module": "jtag_tap",
+      "states": {
+        "RESET": 0,
+        "IDLE": 1,
+        "SHIFT_DR": 2
+      },
+      "has_shift_dr_exit": false,
+      "has_initial_value": false
+    },
+    "soc_top": {
+      "module": "soc_top",
+      "ports": [
+        {
+          "name": "clk",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "rst",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "uart_rx",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "uart_tx",
+          "direction": "output",
+          "range": null
+        },
+        {
+          "name": "spi_mosi",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "spi_miso",
+          "direction": "output",
+          "range": null
+        },
+        {
+          "name": "tck",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "tms",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "tdi",
+          "direction": "input",
+          "range": null
+        },
+        {
+          "name": "tdo",
+          "direction": "output",
+          "range": null
+        }
+      ]
+    }
+  },
+  "iterations": [
+    {
+      "patterns": [
+        85
+      ],
+      "fault_coverage": 1.0,
+      "undetected_faults": [],
+      "sim_passed": true
+    }
+  ],
+  "coverage": null,
+  "diagnosis": null,
+  "triage": null,
+  "events": [],
+  "history": []
+}

@@ -1,0 +1,18 @@
+{
+  "patterns": [
+    6148914691236517205
+  ],
+  "meta": {
+    "generator": "ai_pattern_agent (directed+random pool, greedy fault compaction)",
+    "chain": "chain_0",
+    "chain_length": 64,
+    "seed": 42,
+    "candidates_evaluated": 260,
+    "patterns_selected": 1,
+    "faults_total": 130,
+    "faults_detected": 130,
+    "fault_coverage": 1.0,
+    "target_coverage": 1.0,
+    "undetected_faults": []
+  }
+}

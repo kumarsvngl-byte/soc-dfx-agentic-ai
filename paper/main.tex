@@ -4,13 +4,14 @@
 \usepackage{booktabs}
 \usepackage{cite}
 \usepackage{url}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
 
 \begin{document}
 
 \title{A Deterministic-Core Agentic Architecture for
 SoC Design-for-Testability Verification: Cycle-Accurate Fault
-Simulation, Diagnosis, and Save/Restore\, realizing Closed-Loop
-Scan and JTAG Testing}
+Simulation and Diagnosis for Closed-Loop Scan and JTAG Testing}
 
 \author{Author~Name(s),%
 \thanks{Manuscript draft prepared for submission to IEEE Transactions
@@ -26,41 +27,30 @@ Code and data: MIT/CC~BY artifact accompanying this draft (\texttt{NOTICE}).}}
 
 \begin{abstract}
 Design-for-testability (DFx) verification of system-on-chips (SoCs)
-mixes exact, cycle-level reasoning (scan shifting, stuck-at fault
-detection) with open-ended engineering judgement (which pattern to
-try next, why a test failed, what to do with missing coverage).
-Recent large-language-model (LLM) agents for electronic design
-automation (\S\ref{sec:related}) demonstrate task decomposition and tool invocation, yet
-their free-text reasoning is not a sound basis for pass/fail
-decisions in test.  We present a layered agentic architecture in
+mixes exact cycle-level reasoning (scan shifting, stuck-at
+detection) with open-ended judgement (which pattern next, why a
+failure occurred, what to do about missing coverage).  Yet recent
+LLM agents for EDA (\S\ref{sec:related}), while adept at task
+decomposition, reason in free text---an unsound basis for test
+pass/fail decisions.  We present a layered agentic architecture in
 which specialized agents---Planner, Pattern, Executor, Coverage,
-Diagnosis, and Triage---share a persistent blackboard memory and a
-pure tool layer, while every gating decision is taken by a
-deterministic, cycle-accurate fault simulator that is exact against
-the register-transfer-level (RTL) model.  An LLM, when configured,
-is confined to an advisory triage channel and can never gate
-closure; the full loop completes offline without it.  The blackboard
-is saved after every iteration, archived per run, and restorable
-(\texttt{--resume}/\texttt{--history}), so long flows can be recapped
-and continued without repeating completed work.  On an 8-flop serial
-scan chain embedded in a wrapped SoC (UART/SPI/GPIO/Timer/JTAG), an
-exhaustive check over all 256 patterns validates the simulator;
-greedy fault-sim compaction selects one pattern detecting all 18
-single stuck-at faults; targeted pattern generation detects each
-fault individually (18/18); diagnosis retains the true fault in its
-suspect set in 100\% of deposit- and persistent-model cases
-(singleton-exact in 62/64 deposit cases); and the cocotb regression
-passes 8/8 DFx tests including scan-under-functional-traffic
-isolation.  The chain is parameterizable: the same regression and
-the full agent loop pass at 32 flops (66 faults, pattern
-\texttt{0x55555555}), and the regression passes at 64 flops.
-A bit-parallel fault-simulation engine (all faults packed as lanes
-in machine words) compacts the 64-flop chain in 0.55\,s
-($36\times$ faster than the per-fault reference at 32 flops).
-We report negative and limiting results with equal prominence:
-detection on a short serial chain is structurally easy, and
-pure-Python loop overhead still dominates at 128+ flops,
-quantifying where compiled engines or commercial ATPG must take over.
+Diagnosis, and Triage---share a persistent blackboard and pure
+tools, while a cycle-accurate fault simulator, exact against the
+RTL model, takes every gating decision.  An LLM, when configured,
+only annotates triage and never gates closure; the loop completes
+offline without it.  On an 8-flop serial scan
+chain in a wrapped SoC, exhaustive simulation (all 256 patterns)
+validates the simulator; greedy compaction selects one pattern
+detecting all 18 stuck-at faults; targeted generation detects each
+fault (18/18); diagnosis retains the true fault in all cases
+(deposit singleton-exact 62/64); and the cocotb regression passes
+8/8 DFx tests.  The regression passes at 32 and 64 flops, and the
+full agent loop at 32.
+Bit-parallel fault simulation (all faults as packed lanes)
+compacts 64 flops in 0.55\,s ($36\times$ vs.\ reference at 32 flops).
+We also report limiting results: detection on short serial chains
+is structurally easy, and Python-loop overhead dominates at
+128+ flops, bounding where compiled ATPG must take over.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -110,11 +100,8 @@ regression; coverage and diagnosis agents turn raw logs into
 structured gaps and suspect sets; and a triage agent classifies
 failures by deterministic rules, with an optional LLM contributing
 free-text root-cause commentary that never affects pass/fail.
-All agents read and write a shared blackboard that is persisted
-after every iteration, archived per completed run, and restorable,
-so a resumed run continues numbering, patterns, and
-undetected-fault advice instead of forcing a human or agent to
-recapitulate the entire history.
+All agents read and write a shared blackboard (persisted between
+sessions purely as workflow support, \S\ref{sec:saverestore}).
 
 Contributions of this paper are:
 \begin{enumerate}
@@ -131,11 +118,11 @@ generation (\S\ref{sec:background}, \S\ref{sec:exp}).
 empirical truth-in-suspect-set guarantee and a characterization
 of the inherent polarity-class ambiguity of single persistent-fault
 readouts (\S\ref{sec:diag}).
-\item Blackboard save/restore and archival, enabling
-\texttt{--history} recap and \texttt{--resume} continuation of
-long human--agent verification flows (\S\ref{sec:arch}).
+\item Parameterized verification at chain widths 8/32/64 flops,
+including a bit-parallel fault engine and measured diagnosis
+accuracy across lengths (\S\ref{sec:exp}).
 \item A fully reproducible open artifact: RTL models, cocotb
-testbench, agents, unit tests, and experiments E1--E6 that
+testbench, agents, unit tests, and experiments E1--E8 that
 regenerate every table and figure herein (\S\ref{sec:impl}).
 \end{enumerate}
 
@@ -201,6 +188,16 @@ must be exact.  Unlike ChatEDA-style free-form script generation,
 our agents emit only typed, simulator-checked artifacts (pattern
 files, coverage analyses, suspect sets); the LLM, when present,
 writes commentary about those artifacts and cannot create them.
+Multi-agent LLM frameworks elsewhere in TCAD---Atelier's
+graph-of-thoughts analog-design agents with a curated knowledge
+base, self-reflection, and backtracking \cite{atelier2026}, and
+LayoutCopilot's collaborative agents translating natural-language
+layout intent into tool commands \cite{layoutcopilot2025}---share
+our specialized-agent decomposition but place LLM reasoning in the
+decision path for open-ended design quality.  In DFx verification,
+by contrast, the decision path admits exact mechanization (fault
+simulation), which we exploit to remove the LLM from gating
+entirely (Table~\ref{tab:comparison}).
 
 \begin{table*}[!t]
 \caption{Architectural comparison. ``Typical'' summarizes widely used
@@ -215,7 +212,6 @@ Deterministic pass/fail gating & Yes & No (LLM-generated scripts) & \textbf{Yes}
 Cycle-accurate fault simulation & Yes (compiled) & Via external tools & Yes (Python, bit-parallel) \\
 Fault diagnosis to suspect set & Partial (diagnosis tools) & Ad hoc & Yes (dual-model fusion) \\
 Targeted generation for undetected faults & Yes (ATPG) & No & Yes \\
-Save/restore of run state & Project DB & Conversation context & \textbf{Blackboard + archive} \\
 LLM use & None & Controller/gating & Advisory triage only \\
 Open reproducible artifact & No (commercial) & Partial & \textbf{Yes (MIT/CC BY)} \\
 \bottomrule
@@ -317,9 +313,13 @@ returns \texttt{skipped} and the identical verdicts are produced;
 all experiments herein use the deterministic path (\texttt{--no-llm}
 semantics).
 
-\subsection{Save, restore, and recap}
+\subsection{Persistence support (implementation detail)}
 \label{sec:saverestore}
-The blackboard is written to \texttt{results/blackboard.json} after
+This subsection describes session-continuity support only:
+persistence lets an interactive session survive a terminal closing
+and resume without re-deriving context; it is \emph{not} claimed
+as a research contribution of this paper.
+Algorithm~\ref{alg:orch} summarizes the loop.  The blackboard is written to \texttt{results/blackboard.json} after
 every iteration, appended with a per-run history summary at
 completion, and archived to \texttt{results/history/run\_<timestamp>.json}.
 \texttt{--history} loads the savepoint and prints a limited-scope
@@ -333,9 +333,29 @@ it.  Savepoints written by earlier schema versions without a
 \texttt{history} field load via defaults (verified against a
 pre-existing savepoint).
 
+\begin{algorithm}[!t]
+\caption{Orchestrator loop}
+\label{alg:orch}
+\begin{algorithmic}[1]
+\Require RTL directory, coverage target $\tau$, max iterations $K$, seed $s$
+\Ensure Report, patterns, and blackboard savepoint in \texttt{results/}
+\State $plan \leftarrow$ PlannerAgent(RTL); \texttt{BB.set\_plan}$(plan)$
+\State $extra \leftarrow$ restored patterns + targeted candidates if resumed
+\For{$k = $ start \;to\; start$+K-1$}
+  \State $(meta,P) \leftarrow$ PatternAgent($plan$, seed $s+k-1$, $extra$)
+  \State $diag \leftarrow$ DiagnosisAgent.advise(undetected($meta$))
+  \State $extra \leftarrow P \cup$ targeted($diag$)
+  \State $res \leftarrow$ ExecutorAgent($P$) \Comment{unless \texttt{--skip-sim}}
+  \State BB.record(iteration $k$); BB.save() \Comment{savepoint}
+  \If{$res$.passed $\wedge$ $meta$.coverage $\geq \tau$} \textbf{break} \EndIf
+\EndFor
+\State CoverageAgent; TriageAgent (optional LLM); archive BB to \texttt{history/}
+\end{algorithmic}
+\end{algorithm}
+
 \section{Diagnosis}
 \label{sec:diag}
-DiagnosisAgent.diagnose$(P,\text{obs})$ fuses the two models of
+DiagnosisAgent.diagnose$(P,\text{obs})$ (Algorithm~\ref{alg:diag}) fuses the two models of
 \S\ref{sec:background}: (i) readback difference nominates exact
 flops $q_i$ stuck-at the observed bit (plus scan-in sa0/sa1 when
 $\text{obs}=0^n$/$1^n$); (ii) signature matching simulates all
@@ -348,6 +368,21 @@ candidates) that the orchestrator feeds into the next iteration.
 \S\ref{sec:exp} measures truth-in-set and set size for both models;
 the expected outcome---100\% truth-in-set with singleton exactness
 only where the models permit it---is obtained.
+
+\begin{algorithm}[!t]
+\caption{Diagnosis fusion (deposit $\cap$ persistent)}
+\label{alg:diag}
+\begin{algorithmic}[1]
+\Require Pattern $P$, observed readout $O$, chain length $n$
+\Ensure Suspect set $S$; advice for undetected faults
+\State $D \leftarrow$ readback-diff candidates ($\{q_i$ sa$_{\text{obs}_i}\}$)
+\If{$O = 0^n$} $D \leftarrow D \cup \{\texttt{in\_sa0}\}$ \EndIf
+\If{$O = 1^n$} $D \leftarrow D \cup \{\texttt{in\_sa1}\}$ \EndIf
+\State $M \leftarrow \{f : \text{readout}(P,f) = O\}$ \Comment{all $2n+2$ faults}
+\State $S \leftarrow M \cap D$ if non-empty, else $M$ if non-empty, else $D$
+\State \Return $S$
+\end{algorithmic}
+\end{algorithm}
 
 \section{Implementation}
 \label{sec:impl}
@@ -382,7 +417,7 @@ given seed and pool.
 \section{Experiments}
 \label{sec:exp}
 All numbers below are regenerated by
-\texttt{experiments/run\_experiments.py} (E1--E6) and
+\texttt{experiments/run\_experiments.py} (E1--E8) and
 \texttt{make agent}; runtimes are single-run wall times on the
 development machine.
 
@@ -545,10 +580,8 @@ $n>8$ and byte-masked JTAG shifting (the TAP data register stub is
 not the manual regression, exposed first at $n=32$).  The full
 agentic loop (plan $\rightarrow$ patterns $\rightarrow$ cocotb
 $\rightarrow$ closure) passes end-to-end at $n=8$ and $n=32$
-($0x55555555$, 66/66 faults); at $n=64$ the regression and the
-bit-parallel fault-simulation/compaction path are verified, and a
-full agent run is a documented single command
-(\texttt{CHAIN\_LEN=64 make agent}).
+($0x55555555$, 66/66 faults); at $n=64$ the full agent loop also
+passes end-to-end (130/130 faults, one compacted pattern).
 
 \begin{table}[!t]
 \caption{Bigger-chain verification (E6 extension).}
@@ -560,7 +593,61 @@ $n$ (flops) & Faults & Cocotb DFx (8 tests) & Agent loop \\
 \midrule
 8 & 18 & 8/8 PASS (33.1\,$\mu$s) & PASS \\
 32 & 66 & 8/8 PASS (63.6\,$\mu$s) & PASS \\
-64 & 130 & 8/8 PASS (103.9\,$\mu$s) & command ready \\
+64 & 130 & 8/8 PASS (103.9\,$\mu$s) & PASS \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{E7: Diagnosis Scaling}
+Table~\ref{tab:diagscale} extends E4 across chain lengths
+(deposit: sampled bits $\times$ six patterns per length;
+persistent: all 18 faults at $n=8$, stride-sampled $\sim$24 faults
+at $n=32/64$).  Truth-in-set remains 100\% at every length and
+model; deposit suspect sets stay near-singleton (avg.\ 1.04--1.05,
+singleton-exact 95--96\% on this case set; the two non-singleton
+cases are the constant-readout ambiguities of \S\ref{sec:diag}),
+and persistent sets average 2.0 suspects at $n=32/64$ after fusion
+(vs.\ the 9-fault polarity class before fusion at $n=8$).
+
+\begin{table}[!t]
+\caption{Diagnosis scaling (E7).}
+\label{tab:diagscale}
+\centering
+\begin{tabular}{lcccc}
+\toprule
+$n$ & Deposit truth & Singleton & Dep.\ avg.\ $|S|$ & Pers.\ avg.\ $|S|$ \\
+\midrule
+8 & 100\% (48) & 95.8\% & 1.04 & 2.78 (18 faults) \\
+32 & 100\% (42) & 95.2\% & 1.05 & 2.00 (24 sampled) \\
+64 & 100\% (42) & 95.2\% & 1.05 & 2.00 (24 sampled) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{E8: Component Runtime}
+Table~\ref{tab:runtime} breaks down offline agent wall times
+(single run, development machine; the cocotb executor, excluded
+here, dominates full-loop time at seconds scale).  Pattern
+generation dominates offline cost and follows the bit-parallel
+scaling of E5; planner, coverage, triage, and blackboard
+save/load+recap are all sub-millisecond to millisecond, so
+blackboard save/load overhead ($<$0.5\,ms) is negligible against
+simulation time.
+
+\begin{table}[!t]
+\caption{Offline component runtimes (E8).}
+\label{tab:runtime}
+\centering
+\begin{tabular}{lc}
+\toprule
+Component & Runtime \\
+\midrule
+PlannerAgent.build\_plan & 0.9\,ms \\
+PatternAgent.generate ($n=8/32/64$) & 4.1 / 73 / 535\,ms \\
+CoverageAgent.analyze & 0.13\,ms \\
+TriageAgent.rule\_based & 0.01\,ms \\
+Blackboard.save & 0.42\,ms \\
+Blackboard.load+recap (\texttt{--history}) & 0.08\,ms \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -594,15 +681,13 @@ Table~\ref{tab:comparison} summarizes the architectural differences
 against a conventional ATPG flow and an LLM-agent flow of the
 ChatEDA type \cite{chateda2024}.
 
-\textbf{Save/restore as collaboration infrastructure.}  Long
-verification flows are executed and inspected asynchronously by
-humans and agents.  Persisting the blackboard each iteration,
-archiving per run, and exposing \texttt{--history}/\texttt{--resume}
-turns recap from a manual, error-prone summary into a load
-operation, and lets targeted-candidate feedback survive across
-sessions (\S\ref{sec:saverestore}).  This mirrors Reflexion's
-episodic-memory lesson \cite{reflexion2023} in a structured form
-suited to exact domains.
+\textbf{Persistence (not a contribution).}  Blackboard persistence
+exists so interactive sessions survive terminal closures and can
+be recapped/resumed (\S\ref{sec:saverestore}); we claim no research
+novelty for it.  Its measured overhead is negligible (E8: save
+0.42\,ms, load+recap 0.08\,ms), and the structured-memory design
+merely follows the episodic-memory lesson of Reflexion
+\cite{reflexion2023}.
 
 \textbf{Limitations.}  Single stuck-at model only (no transition,
 delay, bridging, or cell-aware faults); one serial chain;
@@ -613,14 +698,32 @@ suites (per-run overwrite).  Each limitation is
 detected, reported, or bounded by an experiment above rather than
 assumed away.
 
+\textbf{Threats to validity.}  \emph{Construct:} fault coverage is
+measured against the single stuck-at model of \S\ref{sec:background}
+only; transition/delay and cell-aware defects may behave
+differently.  \emph{Internal:} simulator--RTL equivalence is proven
+exhaustively only at $n=8$; at larger $n$ it rests on the same
+shift recurrence and on cocotb cycle checking.  Timing results are
+single-machine, single-run measurements (E5/E8) and vary with load.
+\emph{External:} one serial-chain topology and stub peripherals
+bound generalization to multi-chain SoCs with compression, clock
+domains, and power-aware test.
+\emph{LLM channel:} all reported results are deterministic
+(no API key configured); no claim is made about LLM triage quality,
+which requires a separate human-rated study.  Seed sensitivity of
+the random strategy (Fig.~\ref{fig:strategies}, seed 42) is bounded
+analytically by E1: at $n=8$ exactly the two constant patterns
+fail full detection, so seed variation cannot rescue the directed
+constant-first ordering nor break the greedy guarantee.
+
 \section{Conclusion}
 We presented a deterministic-core multi-agent architecture for SoC
 DFx verification in which planner, pattern, executor, coverage,
-diagnosis, and triage agents collaborate through a persistent,
-restorable blackboard and pure tools, while an exactly verified
+diagnosis, and triage agents collaborate through a shared
+blackboard and pure tools, while an exactly verified
 fault simulator---not an LLM---decides detection, compaction, and
 closure.  Exhaustive, targeted, diagnosis, scalability, and
-cocotb-integration experiments (E1--E6) characterize both the
+cocotb-integration experiments (E1--E8) characterize both the
 loop's correctness on an 8-flop wrapped SoC testbed and its
 scaling limits.  The complete artifact (RTL, testbench, agents,
 tests, experiments, and this manuscript) is released openly to
@@ -693,6 +796,20 @@ Representations (ICLR)}, 2023. arXiv:2210.03629.
 A.~Gopinath, K.~Narasimhan, and S.~Yao, ``Reflexion: Language agents
 with verbal reinforcement learning,'' in \emph{Adv. Neural Inf.
 Process. Syst. (NeurIPS)}, 2023. arXiv:2303.11366.
+
+\bibitem{atelier2026} J.~Shen, Z.~Chen, J.~Zhuang, J.~Huang,
+F.~Yang, L.~Shang, Z.~Bi, C.~Yan, D.~Zhou, and X.~Zeng,
+``Atelier: An automated analog circuit design framework via
+multiple large language model-based agents,''
+\emph{IEEE Trans. Comput.-Aided Des. Integr. Circuits Syst.},
+vol.~45, no.~1, pp.~31--44, Jan. 2026, doi:10.1109/TCAD.2025.3573228.
+
+\bibitem{layoutcopilot2025} B.~Liu, H.~Zhang, X.~Gao, Z.~Kong,
+X.~Tang, Y.~Lin, R.~Wang, and R.~Huang, ``LayoutCopilot: An
+LLM-powered multiagent collaborative framework for interactive
+analog layout design,'' \emph{IEEE Trans. Comput.-Aided Des.
+Integr. Circuits Syst.}, vol.~44, no.~8, pp.~3126--3139, Aug. 2025,
+doi:10.1109/TCAD.2025.3529805.
 
 \bibitem{cocotb} Cocotb developers, ``cocotb documentation,''
 [Online]. Available: \url{https://docs.cocotb.org}. Accessed: 2026.
