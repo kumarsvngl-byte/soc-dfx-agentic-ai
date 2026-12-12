@@ -76,8 +76,8 @@ def generate(plan, out_path, seed=42, target=1.0, extra_candidates=None, n_rando
         for v in extra_candidates:
             if v not in pool:
                 pool.append(v & _all_ones(length))
-    selected = fault_sim.compact(pool, length=length, target=target)
-    result = fault_sim.evaluate(selected, length=length)
+    selected = fault_sim.compact_fast(pool, length=length, target=target)
+    result = fault_sim.evaluate_fast(selected, length=length)
     meta = {
         "generator": "ai_pattern_agent (directed+random pool, greedy fault compaction)",
         "chain": plan["scan_chain"]["name"],

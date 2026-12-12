@@ -164,18 +164,37 @@ def e4_diagnosis(length=8):
 
 
 def e5_scalability():
+    """E5: reference vs bit-parallel compaction runtime, n=8..128.
+
+    Reference engine is timed only for n<=32 (n=64 takes ~56 s);
+    bit-parallel engine (compact_fast) is timed at all lengths.
+    Equivalence of selection/coverage is unit-tested separately.
+    """
     results = []
-    for length in (8, 16, 32, 64):
+    for length in (8, 16, 32, 64, 128):
         pool = pattern_agent.candidate_patterns(
             length, seed=42, n_random=max(64, 2 * length))
+        ref_s = None
+        if length <= 32:
+            t0 = time.perf_counter()
+            sel_ref = fault_sim.compact(pool, length=length, target=1.0)
+            ref_s = time.perf_counter() - t0
+            assert sel_ref == fault_sim.compact_fast(
+                pool, length=length, target=1.0)
         t0 = time.perf_counter()
-        sel = fault_sim.compact(pool, length=length, target=1.0)
-        dt = time.perf_counter() - t0
-        ev = fault_sim.evaluate(sel, length)
+        sel = fault_sim.compact_fast(pool, length=length, target=1.0)
+        fast_s = time.perf_counter() - t0
+        ev = fault_sim.evaluate_fast(sel, length)
         row("E5", chain_length=length, faults_total=2 * length + 2,
             pool_size=len(pool), patterns_selected=len(sel),
-            fault_coverage=ev["fault_coverage"], runtime_s=round(dt, 4))
-        results.append((length, dt, len(sel)))
+            fault_coverage=ev["fault_coverage"],
+            runtime_reference_s=(round(ref_s, 4) if ref_s is not None else ""),
+            runtime_bitparallel_s=round(fast_s, 4),
+            speedup_vs_reference=(round(ref_s / fast_s, 1)
+                                  if ref_s is not None else ""))
+        results.append({"length": length, "reference_s": ref_s,
+                        "bitparallel_s": fast_s, "selected": len(sel),
+                        "coverage": ev["fault_coverage"]})
     return results
 
 
@@ -215,18 +234,31 @@ def make_figures(e2, e5):
     fig.savefig(FIGS / "fig_strategies.png", dpi=300)
     plt.close(fig)
 
-    # --- scalability ---
+    # --- scalability: reference vs bit-parallel runtime (log scale) ---
     fig, ax1 = plt.subplots(figsize=(6.2, 3.6))
-    lens = [r[0] for r in e5]
-    ax1.bar([str(x) for x in lens], [r[1] for r in e5],
-            color="#1d4ed8", alpha=0.75, label="compaction runtime (s)")
+    lens = [str(r["length"]) for r in e5]
+    x = range(len(e5))
+    ref = [r["reference_s"] if r["reference_s"] is not None else float("nan")
+           for r in e5]
+    fast = [r["bitparallel_s"] for r in e5]
+    ax1.bar([i - 0.2 for i in x], ref, width=0.4, color="#94a3b8",
+            label="reference (per-fault)")
+    ax1.bar([i + 0.2 for i in x], fast, width=0.4, color="#1d4ed8",
+            label="bit-parallel")
+    ax1.set_xticks(list(x))
+    ax1.set_xticklabels(lens)
+    ax1.set_yscale("log")
     ax1.set_xlabel("scan chain length (flops)")
-    ax1.set_ylabel("runtime (s)")
+    ax1.set_ylabel("compaction runtime (s, log)")
     ax2 = ax1.twinx()
-    ax2.plot([str(x) for x in lens], [r[2] for r in e5], color="#b45309",
+    ax2.plot(list(x), [r["selected"] for r in e5], color="#b45309",
              marker="o", ms=5, label="patterns selected")
     ax2.set_ylabel("patterns selected")
     ax1.grid(True, axis="y", alpha=0.3)
+    handles1, labels1 = ax1.get_legend_handles_labels()
+    handles2, labels2 = ax2.get_legend_handles_labels()
+    ax1.legend(handles1 + handles2, labels1 + labels2, fontsize=8,
+               loc="upper left")
     fig.tight_layout()
     fig.savefig(FIGS / "fig_scalability.pdf")
     fig.savefig(FIGS / "fig_scalability.png", dpi=300)

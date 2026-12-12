@@ -87,8 +87,12 @@ decides pass/fail, and the loop finishes offline without it.
 - **E4** diagnosis: truth in suspect set 100% (both models);
   deposit-model singleton-exact 62/64, avg. suspects 1.03;
   persistent-model avg. candidate set 2.78 after fusion
-- **E5** scalability 8→64 flops: 1 pattern selected throughout;
-  Python fault-sim runtime 0.04 s → ~56 s (limitation discussed)
+- **E5** scalability 8→128 flops: 1 pattern selected throughout;
+  bit-parallel fault-sim 36× faster than reference at 32 flops,
+  0.55 s at 64, 4.3 s at 128 (remaining Python-loop limit discussed)
+- **Bigger SoC:** `make CHAIN_LEN=32|64 WAVES=0` passes 8/8;
+  full agent loop passes at 8 and 32 flops (run `make clean` when
+  switching `CHAIN_LEN` — stale-parameter-build trap)
 - **E6** cocotb integration summary (`results.xml`/`coverage.json`)
 
 ## Repository layout
@@ -109,9 +113,10 @@ docs/           architecture doc + flow diagram (svg/png)
 - `scan_chain.v`: `scan_reg` has no initial/reset (TB deposits 0).
 - `jtag_tap.v`: no SHIFT_DR exit states, uninitialised `state`/`tdo`
   (TB deposits RESET/0). PlannerAgent flags both; TriageAgent reports them.
-- Testbed chain is 8 flops (cycle-accurate); E5 quantifies Python
-  fault-sim scaling. Industrial use needs bit-parallel/event-driven
-  fault simulation or a commercial ATPG engine behind the same tools API.
+- Default chain is 8 flops (parameterizable to 64+ via `CHAIN_LEN`);
+  E5 quantifies scaling: bit-parallel engine included, but
+  industrial chains still need compiled event-driven fault
+  simulation or a commercial ATPG engine behind the same tools API.
 
 ## Citation
 

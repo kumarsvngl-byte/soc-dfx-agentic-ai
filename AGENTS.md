@@ -51,8 +51,12 @@ restore context with limited scope — do not recap the whole repo:**
   (gap `jtag_shifted_32_bits`, advisory/non-gating).
 - Diagnosis: truth-in-suspect-set 100% both models; deposit
   singleton-exact 62/64; persistent avg suspects 2.78 after fusion.
-- Scalability: 1 pattern selected at n=8..64; Python fault-sim
-  0.04 s → ~56 s (known limit; see paper discussion).
+- Scalability: 1 pattern selected at n=8..128; bit-parallel fault-sim
+  36× faster than reference at n=32, 0.55 s at n=64, 4.3 s at n=128.
+- Bigger chains: `make CHAIN_LEN=32|64 WAVES=0` passes 8/8;
+  full agent loop passes at 8 and 32 (`DFX_CHAIN_LENGTH=32 make agent`).
+  Always `make clean` when switching CHAIN_LEN (stale-build trap;
+  ExecutorAgent already cleans).
 
 ## Rules
 

@@ -5,6 +5,7 @@ derives the DFx structure: chains, flop count, controllability /
 observability, fault sites, and known structural limitations.  Output is
 the plan dict consumed by the pattern agent and the triage agent.
 """
+import os
 import re
 from pathlib import Path
 
@@ -33,7 +34,7 @@ def parse_rtl(path):
     module = m.group(1) if m else Path(path).stem
     header = m.group(2) if m else ""
     params = {name: int(val) for name, val in
-              re.findall(r"([A-Z_]\w*)\s*=\s*(\d+)\s*[,;]", text)}
+              re.findall(r"([A-Z_]\w*)\s*=\s*(\d+)", text)}
     return {
         "module": module,
         "file": str(path),
@@ -52,8 +53,16 @@ def build_plan(rtl_dir):
     soc = parse_rtl(rtl_dir / "soc_top.v")
 
     scan_reg = next((r for r in scan["registers"] if r["name"] == "scan_reg"),
-                    {"width": 8})
-    length = scan_reg["width"]
+                    {"name": "scan_reg", "width": 8})  # [WIDTH-1:0] symbolic
+    # Chain length precedence: env override (DFX_CHAIN_LENGTH, set by
+    # `make CHAIN_LEN=<n>`) > RTL WIDTH parameter > literal reg width.
+    _env_len = os.environ.get("DFX_CHAIN_LENGTH")
+    if _env_len:
+        length, length_source = int(_env_len), "env DFX_CHAIN_LENGTH"
+    elif "WIDTH" in scan["parameters"]:
+        length, length_source = scan["parameters"]["WIDTH"], "rtl WIDTH param"
+    else:
+        length, length_source = scan_reg["width"], "reg width"
     # bit i needs i readout shifts to reach scan_out (sample-then-shift);
     # every flop is controllable (shift-in) and observable (serial out).
     flops = [{"name": f"scan_reg[{i}]", "position": i,
@@ -114,6 +123,7 @@ def build_plan(rtl_dir):
             "observability": 1.0,
             "max_observability_latency_cycles": length - 1,
             "fault_sites": 2 * length + 2,
+            "length_source": length_source,
             "has_initial_value": scan["has_initial"],
         },
         "jtag_tap": {

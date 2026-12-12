@@ -37,10 +37,18 @@ class ExecutorAgent:
         })
         if test_filter:
             env["COCOTB_TEST_FILTER"] = test_filter
+        if os.environ.get("DFX_CHAIN_LENGTH"):
+            # propagate to the sub-make so RTL SCAN_WIDTH matches the
+            # planner/fault-sim chain length (make CHAIN_LEN=<n>)
+            env["CHAIN_LEN"] = os.environ["DFX_CHAIN_LENGTH"]
         cmd = ["make", f"WAVES={1 if waves else 0}",
                f"COCOTB_RESULTS_FILE={results_xml}"]
         _log(self.name, f"running {' '.join(cmd)} (iteration {iteration}"
                         f"{', filter=' + test_filter if test_filter else ''})")
+        # cocotb's makefile does not track flag changes (e.g. CHAIN_LEN ->
+        # SCAN_WIDTH override); clean first or a stale-width build is reused.
+        subprocess.run(["make", "clean"], cwd=self.root, env=env,
+                       capture_output=True, text=True, timeout=120)
         proc = subprocess.run(cmd, cwd=self.root, env=env,
                               capture_output=True, text=True, timeout=900)
         output = (proc.stdout or "") + (proc.stderr or "")

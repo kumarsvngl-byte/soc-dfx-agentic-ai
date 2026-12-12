@@ -1,12 +1,13 @@
 """Scan-chain agent for rtl/scan_chain.v (inside dfx_wrapped_soc.u_scan).
 
 RTL semantics modelled cycle-accurately in Python:
-    scan_reg <= {scan_in, scan_reg[7:1]} when scan_en, else hold.
-So a shifted-in bit enters bit 7 and ripples towards bit 0 = scan_out.
+    scan_reg <= {scan_in, scan_reg[WIDTH-1:1]} when scan_en, else hold.
+So a shifted-in bit enters bit WIDTH-1 and ripples to bit 0 = scan_out.
+WIDTH comes from env DFX_CHAIN_LENGTH (default 8; `make CHAIN_LEN=<n>`).
 
 Driver API:
     load(value)          shift `value` in (bit0 first) -> scan_reg == value
-    readout()            shift 8 zeros out, returns the value LSB-first
+    readout()            shift WIDTH zeros out, returns the value LSB-first
     run_pattern(value)   load+readout with byte scoreboard expect/got
     hold_cycles(n)       scan_en=0 capture/hold, scan_out must stay stable
     fault_inject_and_readout(value, bit, stuck)  deposit a stuck bit into
@@ -16,6 +17,7 @@ Checks: per-cycle scan_out == model bit0 (after the 8-cycle X flush), an
 X-propagation monitor, and byte-level pattern scoreboarding.
 """
 import logging
+import os
 
 import cocotb
 from cocotb.triggers import FallingEdge, RisingEdge, Timer
@@ -23,7 +25,7 @@ from cocotb.triggers import FallingEdge, RisingEdge, Timer
 from cocotb_tb.scoreboard import Scoreboard, resolve, sig_int
 
 SCAN_HALF_NS = 10      # scan_clk period = 20 ns
-CHAIN_LENGTH = 8
+CHAIN_LENGTH = int(os.environ.get("DFX_CHAIN_LENGTH", "8"))  # default 8
 
 
 class ScanAgent:
@@ -46,6 +48,8 @@ class ScanAgent:
         self.model = 0
         self.shifts_done = 0
         self.patterns_run = 0
+        self.length = CHAIN_LENGTH
+        self.mask = (1 << self.length) - 1
 
     def start(self, start_fn):
         start_fn(self._clock_loop())
@@ -63,7 +67,7 @@ class ScanAgent:
         while True:
             await FallingEdge(self.clk)
             await Timer(1, unit="ns")
-            if self.shifts_done >= CHAIN_LENGTH:
+            if self.shifts_done >= self.length:
                 self.state_sb.check(sig_int(self.sout) is not None,
                                     f"scan: X/Z on scan_out ({self.sout.value})")
 
@@ -75,17 +79,17 @@ class ScanAgent:
         self.sin.value = bit & 1
         await RisingEdge(self.clk)
         await Timer(1, unit="ns")
-        self.model = (((bit & 1) << 7) | (self.model >> 1)) & 0xFF
+        self.model = (((bit & 1) << (self.length - 1)) | (self.model >> 1)) & self.mask
         self.shifts_done += 1
         actual = sig_int(self.sout)
-        if self.shifts_done >= CHAIN_LENGTH:
+        if self.shifts_done >= self.length:
             self.cycle_sb.check(actual == (self.model & 1),
                                 f"scan cycle: scan_out={self.sout.value} expected {self.model & 1}")
         return actual
 
     async def load(self, value):
-        value &= 0xFF
-        for i in range(CHAIN_LENGTH):       # bit0 first -> ends at bit0
+        value &= self.mask
+        for i in range(self.length):       # bit0 first -> ends at bit0
             await self.shift_bit((value >> i) & 1)
 
     async def readout(self):
@@ -95,7 +99,7 @@ class ScanAgent:
         # waiting for a clock edge here could straddle a rising edge
         # with scan_en still high and shift the register spuriously.
         value = (sig_int(self.sout) or 0) & 1
-        for i in range(1, CHAIN_LENGTH):
+        for i in range(1, self.length):
             out = await self.shift_bit(0)
             value |= ((out or 0) & 1) << i
         return value
@@ -112,7 +116,7 @@ class ScanAgent:
 
     # ---- pattern-level API ---------------------------------------------------
     async def run_pattern(self, value, source="directed"):
-        value &= 0xFF
+        value &= self.mask
         self.byte_sb.expect(value)
         await self.load(value)
         got = await self.readout()
@@ -124,14 +128,14 @@ class ScanAgent:
 
     async def fault_inject_and_readout(self, value, bit, stuck):
         """Deposit stuck-at `stuck` on scan flop `bit`, read back, report detection."""
-        value &= 0xFF
+        value &= self.mask
         await self.load(value)
         corrupted = (self.model & ~(1 << bit)) | ((stuck & 1) << bit)
         ok = self.scan_reg is not None
         self.cycle_sb.check(ok, "scan: u_scan.scan_reg handle not found for fault injection")
         if ok:
             self.scan_reg.value = corrupted
-        self.model = corrupted & 0xFF
+        self.model = corrupted & self.mask
         await Timer(1, unit="ns")   # let continuous assign to scan_out settle
         self.coverage.hit("scan_fault_injected")
         got = await self.readout()

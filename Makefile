@@ -6,10 +6,14 @@
 #   make experiments            # reproduce paper experiments (CSV + figures)
 #   make paper                  # build IEEE TCAD draft PDF (needs tectonic)
 #   COCOTB_TEST_FILTER=test_scan_ai_patterns make WAVES=0
+#   make CHAIN_LEN=32 WAVES=0   # bigger SoC: 32-flop scan chain (also 64,128)
+#   CHAIN_LEN=32 make agent     # agentic loop end-to-end at 32 flops
 
 TOPLEVEL_LANG = verilog
 SIM          ?= icarus
 WAVES        ?= 1
+CHAIN_LEN    ?= $(if $(DFX_CHAIN_LENGTH),$(DFX_CHAIN_LENGTH),8)
+export DFX_CHAIN_LENGTH := $(CHAIN_LEN)
 
 VERILOG_SOURCES = \
     $(PWD)/rtl/dfx_wrapped_soc.v \
@@ -28,7 +32,7 @@ COCOTB_RESULTS_FILE ?= $(PWD)/results.xml
 export COVERAGE_FILE ?= $(PWD)/coverage.json
 export PYTHONPATH := $(PWD):$(PWD)/tb:$(PWD)/tb/tests:$(PYTHONPATH)
 
-COMPILE_ARGS += -g2012
+COMPILE_ARGS += -g2012 -Pdfx_wrapped_soc.SCAN_WIDTH=$(CHAIN_LEN)
 
 include $(shell cocotb-config --makefiles)/Makefile.sim
 
@@ -44,8 +48,11 @@ experiments:
 paper:
 	cd paper && tectonic main.tex
 
+paper-check:
+	/usr/bin/python3 experiments/check_paper.py
+
 wave:
 	fst2vcd $(PWD)/sim_build/$(TOPLEVEL).fst > $(PWD)/waves.vcd
 	gtkwave $(PWD)/waves.vcd &
 
-.PHONY: agent agent-skip-sim experiments paper wave
+.PHONY: agent agent-skip-sim experiments paper paper-check wave

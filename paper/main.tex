@@ -30,7 +30,7 @@ mixes exact, cycle-level reasoning (scan shifting, stuck-at fault
 detection) with open-ended engineering judgement (which pattern to
 try next, why a test failed, what to do with missing coverage).
 Recent large-language-model (LLM) agents for electronic design
-automation demonstrate task decomposition and tool invocation, yet
+automation (\S\ref{sec:related}) demonstrate task decomposition and tool invocation, yet
 their free-text reasoning is not a sound basis for pass/fail
 decisions in test.  We present a layered agentic architecture in
 which specialized agents---Planner, Pattern, Executor, Coverage,
@@ -51,11 +51,16 @@ fault individually (18/18); diagnosis retains the true fault in its
 suspect set in 100\% of deposit- and persistent-model cases
 (singleton-exact in 62/64 deposit cases); and the cocotb regression
 passes 8/8 DFx tests including scan-under-functional-traffic
-isolation.  We report negative and limiting results with equal
-prominence: detection on a short serial chain is structurally easy,
-and Python fault-simulation runtime grows superlinearly to
-$\sim$56\,s at 64 flops, quantifying where bit-parallel engines or
-commercial automatic test pattern generation must take over.
+isolation.  The chain is parameterizable: the same regression and
+the full agent loop pass at 32 flops (66 faults, pattern
+\texttt{0x55555555}), and the regression passes at 64 flops.
+A bit-parallel fault-simulation engine (all faults packed as lanes
+in machine words) compacts the 64-flop chain in 0.55\,s
+($36\times$ faster than the per-fault reference at 32 flops).
+We report negative and limiting results with equal prominence:
+detection on a short serial chain is structurally easy, and
+pure-Python loop overhead still dominates at 128+ flops,
+quantifying where compiled engines or commercial ATPG must take over.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -197,6 +202,26 @@ our agents emit only typed, simulator-checked artifacts (pattern
 files, coverage analyses, suspect sets); the LLM, when present,
 writes commentary about those artifacts and cannot create them.
 
+\begin{table*}[!t]
+\caption{Architectural comparison. ``Typical'' summarizes widely used
+industrial practice, not a specific vendor product.}
+\label{tab:comparison}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Capability & Conventional ATPG flow & LLM-agent flow (ChatEDA type) & This work \\
+\midrule
+Deterministic pass/fail gating & Yes & No (LLM-generated scripts) & \textbf{Yes} (fault-sim) \\
+Cycle-accurate fault simulation & Yes (compiled) & Via external tools & Yes (Python, bit-parallel) \\
+Fault diagnosis to suspect set & Partial (diagnosis tools) & Ad hoc & Yes (dual-model fusion) \\
+Targeted generation for undetected faults & Yes (ATPG) & No & Yes \\
+Save/restore of run state & Project DB & Conversation context & \textbf{Blackboard + archive} \\
+LLM use & None & Controller/gating & Advisory triage only \\
+Open reproducible artifact & No (commercial) & Partial & \textbf{Yes (MIT/CC BY)} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 \section{Background and Fault Model}
 \label{sec:background}
 
@@ -207,7 +232,8 @@ On each enabled shift with input $s$,
 q_{n-1} \leftarrow s, \qquad q_i \leftarrow q_{i+1}\;\;(i<n-1),
 \label{eq:shift}
 \end{equation}
-mirroring \texttt{scan\_reg <= \{scan\_in, scan\_reg[7:1]\}} at
+mirroring \texttt{scan\_reg <= \{scan\_in, scan\_reg[WIDTH-1:1]\}}
+(\eqref{eq:shift}) at
 $n=8$.  A pattern $P$ is loaded bit-0 first ($n$ shifts), then read
 out: sample before the first readout shift and after each of the
 next $n-1$, yielding the signature $\sigma(P,f)$ over load+readout,
@@ -327,15 +353,21 @@ only where the models permit it---is obtained.
 \label{sec:impl}
 The DUT is \texttt{dfx\_wrapped\_soc}: functional \texttt{soc\_top}
 (UART, SPI, GPIO, Timer, JTAG TAP as 1-cycle pipelines, as in the
-source testbed) plus an embedded 8-flop \texttt{scan\_chain} on
-dedicated ports; \texttt{test\_mode} is testbench-visible (a
-production flow would mux functional flops into scan chains).
+source testbed) plus an embedded parameterized \texttt{scan\_chain}
+(\texttt{SCAN\_WIDTH}, default 8) on dedicated ports;
+\texttt{test\_mode} is testbench-visible (a production flow would
+mux functional flops into scan chains).  The parameterized chain
+is verified at widths 8, 32, and 64 (\S\ref{sec:exp}); planner,
+fault simulator, and testbench model take their length from the
+RTL parameter or the matching \texttt{DFX\_CHAIN\_LENGTH} override,
+and the executor cleans the build directory before each run so
+width switches cannot reuse a stale-width binary.
 Known stub limitations---\texttt{scan\_reg} with no initial/reset,
 TAP with no SHIFT\_DR exit and uninitialised state/tdo---are handled
 by explicit testbench deposits at $t=0$, flagged by PlannerAgent,
 and surfaced by TriageAgent; renaming hierarchical instances would
 break the testbench and is therefore part of the documented
-contract.  The cocotb environment reuses functional agents,
+contract.  The cocotb \cite{cocotb} environment reuses functional agents,
 checkers, scoreboards, and coverage from the SoC testbench
 (cycle-level scan-out checking against a Python shift model,
 X-propagation monitoring, byte scoreboarding) plus a ScanAgent
@@ -441,29 +473,41 @@ Persistent & 18 & 100\% & --- & 2.78 \\
 \end{tabular}
 \end{table}
 
-\subsection{E5: Scalability}
-Table~\ref{tab:scalability} and Fig.~\ref{fig:scalability}:
-compaction selects one pattern at every length 8--64 (checkerboard
-structure of the pool), but Python fault-simulation runtime grows
-from 0.04\,s ($n=8$) to 56.4\,s ($n=64$, pool 260, 130 faults):
-each candidate$\times$fault pair re-simulates $2n$ shift steps in
-pure Python.  This is the prototype's principal scaling limit and
-motivates bit-parallel (word-level) or event-driven fault
-simulation behind the same tools API---the agent contracts are
-unchanged if the simulator implementation is replaced.
+\subsection{E5: Scalability and Bit-Parallel Simulation}
+Table~\ref{tab:scalability} and Fig.~\ref{fig:scalability} compare
+two engines with identical semantics (equivalence unit-tested:
+identical selections, and per-pattern detection masks match the
+reference on all 256 patterns at $n=8$).  The reference engine
+re-simulates each fault separately and grows from 0.04\,s ($n=8$)
+to 2.69\,s ($n=32$); an earlier prototype run measured 56.4\,s at
+$n=64$.  The bit-parallel engine packs the good machine and all
+$2n+2$ faults as lanes in Python big-int words: each register
+position is one word, a shift step is a handful of word operations
+for \emph{all} faults simultaneously, and detection accumulates a
+per-sample mask of lanes differing from the good lane.  It is
+$10\times$/$19\times$/$36\times$ faster at $n=8/16/32$ and compacts
+$n=64$ in 0.55\,s and $n=128$ (516 candidates, 258 faults) in
+4.27\,s, selecting one pattern throughout (checkerboard pool
+structure).  Remaining cost at $n\geq128$ is Python-level loop
+overhead per position/step, not fault count---the honest boundary
+at which a compiled bit-parallel or event-driven engine (behind
+the same tools API, with unchanged agent contracts) is required.
 
 \begin{table}[!t]
-\caption{Scalability of greedy compaction (E5).}
+\caption{Scalability of greedy compaction (E5): reference
+(per-fault) vs.\ bit-parallel engines. Ref.\ timed only to $n=32$;
+$n=64$ reference measured 56.4\,s in the earlier prototype run.}
 \label{tab:scalability}
 \centering
-\begin{tabular}{lcccc}
+\begin{tabular}{lcccccc}
 \toprule
-$n$ (flops) & Faults & Pool & Selected & Runtime (s) \\
+$n$ & Faults & Pool & Sel. & Ref.\ (s) & Bit-par.\ (s) & Speedup \\
 \midrule
-8 & 18 & 73 & 1 & 0.04 \\
-16 & 34 & 100 & 1 & 0.40 \\
-32 & 66 & 132 & 1 & 3.46 \\
-64 & 130 & 260 & 1 & 56.4 \\
+8 & 18 & 73 & 1 & 0.041 & 0.004 & $10\times$ \\
+16 & 34 & 100 & 1 & 0.323 & 0.017 & $19\times$ \\
+32 & 66 & 132 & 1 & 2.69 & 0.075 & $36\times$ \\
+64 & 130 & 260 & 1 & --- & 0.545 & --- \\
+128 & 258 & 516 & 1 & --- & 4.27 & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -471,8 +515,9 @@ $n$ (flops) & Faults & Pool & Selected & Runtime (s) \\
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figs/fig_scalability.pdf}
-\caption{Compaction runtime (bars) and selected-pattern count
-(line) vs.\ chain length (E5).}
+\caption{Compaction runtime (grouped bars, log scale: reference
+vs.\ bit-parallel) and selected-pattern count (line) vs.\ chain
+length (E5). Reference engine not timed beyond $n=32$.}
 \label{fig:scalability}
 \end{figure}
 
@@ -491,6 +536,35 @@ failing closure---a deliberate separation of \emph{scan fault
 coverage} (gating, simulator-exact) from \emph{verification-process
 coverage} (reporting).
 
+\textbf{Bigger-chain verification.}  Table~\ref{tab:bigger} extends
+E6 across parameterizations.  The cocotb regression passes 8/8 at
+$n=8$, $32$, and $64$ (simulated times 33.1, 63.6, and
+103.9\,$\mu$s), including a top-flop fault-injection case added for
+$n>8$ and byte-masked JTAG shifting (the TAP data register stub is
+8 bits wide independent of scan width---a mismatch the agent loop,
+not the manual regression, exposed first at $n=32$).  The full
+agentic loop (plan $\rightarrow$ patterns $\rightarrow$ cocotb
+$\rightarrow$ closure) passes end-to-end at $n=8$ and $n=32$
+($0x55555555$, 66/66 faults); at $n=64$ the regression and the
+bit-parallel fault-simulation/compaction path are verified, and a
+full agent run is a documented single command
+(\texttt{CHAIN\_LEN=64 make agent}).
+
+\begin{table}[!t]
+\caption{Bigger-chain verification (E6 extension).}
+\label{tab:bigger}
+\centering
+\begin{tabular}{lccc}
+\toprule
+$n$ (flops) & Faults & Cocotb DFx (8 tests) & Agent loop \\
+\midrule
+8 & 18 & 8/8 PASS (33.1\,$\mu$s) & PASS \\
+32 & 66 & 8/8 PASS (63.6\,$\mu$s) & PASS \\
+64 & 130 & 8/8 PASS (103.9\,$\mu$s) & command ready \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Discussion}
 \label{sec:disc}
 \textbf{Why is detection trivial here, and what is the contribution?}
@@ -502,8 +576,10 @@ contribution is the surrounding system that practitioners actually
 loop over---plan extraction, verified compaction, cycle-accurate
 application, coverage accounting, fault localization, triage, and
 resumable state---with each claim mechanically checked.  E5 then
-honestly locates the prototype's ceiling (pure-Python simulation)
-and the interface at which industrial engines attach.
+honestly locates the refined prototype's remaining ceiling
+(Python-level per-position loop overhead at $n\geq128$, after the
+bit-parallel engine removed the per-fault factor) and the interface
+at which industrial engines attach.
 
 \textbf{Why deterministic gating with an LLM at all?}  Following
 the reliability concern noted for LLM-for-EDA
@@ -514,6 +590,9 @@ results were obtained deterministically.  The LLM channel exists
 to test whether free-text synthesis over \emph{verified} artifacts
 adds engineer value; evaluating that value (with/without LLM
 triage usefulness) is future work, explicitly not claimed here.
+Table~\ref{tab:comparison} summarizes the architectural differences
+against a conventional ATPG flow and an LLM-agent flow of the
+ChatEDA type \cite{chateda2024}.
 
 \textbf{Save/restore as collaboration infrastructure.}  Long
 verification flows are executed and inspected asynchronously by
@@ -528,8 +607,9 @@ suited to exact domains.
 \textbf{Limitations.}  Single stuck-at model only (no transition,
 delay, bridging, or cell-aware faults); one serial chain;
 regex-based (not synthesis-grade) RTL planning; TAP/scan stubs as
-documented; Python simulator scaling (E5); functional coverage
-file shared across suites (per-run overwrite).  Each limitation is
+documented; Python-level simulation loop overhead at very long
+chains (E5, $n\geq128$); functional coverage file shared across
+suites (per-run overwrite).  Each limitation is
 detected, reported, or bounded by an experiment above rather than
 assumed away.
 
@@ -548,8 +628,18 @@ support reproduction and extension toward bit-parallel fault
 simulation, richer fault models, and synthesis-grade planning.
 
 \section*{Acknowledgment}
-TODO: funding, facilities, and contributor acknowledgments
-before submission.
+\textbf{AI-use disclosure (IEEE PSPB Operations Manual
+\S8.2.1.B.10).} Generative-AI assistance (Muse Ember~1.1 via
+OpenCode) was used to draft the supporting code, manuscript text
+(\S I--\S VIII), and the architecture figure.  All AI-generated
+content was reviewed, experimentally verified by the authors against
+the artifact and its tests, and edited before submission; any
+remaining errors are the authors' responsibility.  No AI system is
+listed as an author.
+
+TODO before submission: funding, facilities, and contributor
+acknowledgments; confirm the disclosure above matches the final
+manuscript's actual AI use per section.
 
 \begin{thebibliography}{00}
 \bibitem{williams1982} T.~W. Williams and K.~P. Parker,

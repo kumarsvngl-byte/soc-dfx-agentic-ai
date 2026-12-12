@@ -299,27 +299,42 @@
     "persistent_avg_set": 2.7777777777777777
   },
   "E5": [
-    [
-      8,
-      0.04490443199983929,
-      1
-    ],
-    [
-      16,
-      0.39529814000025,
-      1
-    ],
-    [
-      32,
-      3.457563627000127,
-      1
-    ],
-    [
-      64,
-      56.40939136999987,
-      1
-    ]
+    {
+      "length": 8,
+      "reference_s": 0.04128030900028534,
+      "bitparallel_s": 0.004111074000320514,
+      "selected": 1,
+      "coverage": 1.0
+    },
+    {
+      "length": 16,
+      "reference_s": 0.3234230109992495,
+      "bitparallel_s": 0.01684973500050546,
+      "selected": 1,
+      "coverage": 1.0
+    },
+    {
+      "length": 32,
+      "reference_s": 2.6922066299994185,
+      "bitparallel_s": 0.07486731599965424,
+      "selected": 1,
+      "coverage": 1.0
+    },
+    {
+      "length": 64,
+      "reference_s": null,
+      "bitparallel_s": 0.5447241370002303,
+      "selected": 1,
+      "coverage": 1.0
+    },
+    {
+      "length": 128,
+      "reference_s": null,
+      "bitparallel_s": 4.267083798000385,
+      "selected": 1,
+      "coverage": 1.0
+    }
   ],
   "E6_tests": 0,
-  "E6_coverage": "unavailable"
+  "E6_coverage": "ok"
 }

@@ -13,6 +13,8 @@ from cocotb_tb.scoreboard import sig_is_x
 from dfx_tb.dfx_env import DfxEnv
 
 DEFAULT_PATTERNS = [0x00, 0xFF, 0x55, 0xAA, 0xA5, 0x3C, 0x01, 0x80]
+CHAIN_LENGTH = int(os.environ.get("DFX_CHAIN_LENGTH", "8"))
+CHAIN_MASK = (1 << CHAIN_LENGTH) - 1
 
 
 def load_ai_patterns():
@@ -22,8 +24,8 @@ def load_ai_patterns():
     if os.path.exists(path):
         with open(path) as fh:
             data = json.load(fh)
-        return [int(p) & 0xFF for p in data.get("patterns", [])], path
-    return list(DEFAULT_PATTERNS), "(built-in defaults)"
+        return [int(p) & CHAIN_MASK for p in data.get("patterns", [])], path
+    return [p & CHAIN_MASK for p in DEFAULT_PATTERNS], "(built-in defaults)"
 
 
 @cocotb.test()
@@ -56,7 +58,7 @@ async def test_scan_random_patterns(dut):
     await env.start()
     rng = random.Random(int(os.environ.get("SEED", "42")))
     for _ in range(16):
-        value = rng.randrange(256)
+        value = rng.randrange(1 << CHAIN_LENGTH)
         got = await env.scan.run_pattern(value, source="random")
         assert got == value, f"scan random: expected 0x{value:02X} got 0x{got:02X}"
     await env.shutdown()
@@ -68,6 +70,8 @@ async def test_scan_fault_injection(dut):
     env = DfxEnv(dut)
     await env.start()
     cases = [(0xA5, 0, 0), (0xA5, 7, 0), (0x00, 3, 1), (0xFF, 5, 0)]
+    if CHAIN_LENGTH > 8:  # top flop of larger chains (deposit stuck opposite bit)
+        cases.append((0xA5, CHAIN_LENGTH - 1, 1))
     for value, bit, stuck in cases:
         detected, got = await env.scan.fault_inject_and_readout(value, bit, stuck)
         assert detected, (f"fault NOT detected: pattern=0x{value:02X} "
@@ -105,8 +109,11 @@ async def test_jtag_dfx_boundary_shift(dut):
     assert env.jtag.state() == 2, f"TAP state={env.jtag.state()} expected SHIFT_DR(2)"
     patterns, _ = load_ai_patterns()
     for value in patterns[:3]:
-        got = await env.jtag.shift_byte(value)
-        assert got == value, f"jtag shift: expected 0x{value:02X} got 0x{got:02X}"
+        # JtagAgent.shift_byte is an 8-bit DR stub: shift the low byte
+        # (at CHAIN_LENGTH=8 the AI patterns are already single bytes).
+        byte = value & 0xFF
+        got = await env.jtag.shift_byte(byte)
+        assert got == byte, f"jtag shift: expected 0x{byte:02X} got 0x{got:02X}"
     await env.shutdown()
 
 
