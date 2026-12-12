@@ -1,0 +1,346 @@
+{
+  "E1_logs": {
+    "n_logs": 720,
+    "classes": [
+      "AXI_TIMEOUT",
+      "CLOCK_FAILURE",
+      "DFX_SCAN_FAILURE",
+      "FIFO_OVERFLOW",
+      "HANDSHAKE_VIOLATION",
+      "RESET_FAILURE"
+    ],
+    "models": {
+      "TFIDF+MultinomialNB": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "report": {
+          "AXI_TIMEOUT": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "CLOCK_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "DFX_SCAN_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "FIFO_OVERFLOW": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "HANDSHAKE_VIOLATION": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "RESET_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 216.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 216.0
+          }
+        }
+      },
+      "TFIDF+LogReg(baseline)": {
+        "accuracy": 1.0,
+        "macro_f1": 1.0,
+        "report": {
+          "AXI_TIMEOUT": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "CLOCK_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "DFX_SCAN_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "FIFO_OVERFLOW": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "HANDSHAKE_VIOLATION": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "RESET_FAILURE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 36.0
+          },
+          "accuracy": 1.0,
+          "macro avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 216.0
+          },
+          "weighted avg": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1-score": 1.0,
+            "support": 216.0
+          }
+        }
+      }
+    },
+    "confusion": [
+      [
+        36,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        36,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        36,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        36,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        36,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        36
+      ]
+    ],
+    "few_shot_curve": {
+      "3": 0.8564814814814815,
+      "5": 0.9166666666666666,
+      "10": 0.9675925925925926,
+      "20": 0.9953703703703703,
+      "40": 1.0
+    }
+  },
+  "E2_waveform": {
+    "n_traces": 350,
+    "classes": [
+      "CLOCK_FAILURE",
+      "DEADLOCK",
+      "HANDSHAKE_VIOLATION",
+      "NORMAL",
+      "RESET_FAILURE"
+    ],
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "report": {
+      "CLOCK_FAILURE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "DEADLOCK": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "HANDSHAKE_VIOLATION": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "NORMAL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "RESET_FAILURE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 21.0
+      },
+      "accuracy": 1.0,
+      "macro avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 105.0
+      },
+      "weighted avg": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 105.0
+      }
+    },
+    "feature_importance": [
+      [
+        "ready_without_valid",
+        0.20867086978369895
+      ],
+      [
+        "stall_cycles",
+        0.12281344034742193
+      ],
+      [
+        "rst_trans",
+        0.09253832101272512
+      ],
+      [
+        "valid_trans",
+        0.09006412801919349
+      ],
+      [
+        "rst_frac",
+        0.0834106729933008
+      ],
+      [
+        "clk_trans",
+        0.08282412278526373
+      ],
+      [
+        "ready_trans",
+        0.07791814518510397
+      ],
+      [
+        "max_stall_run",
+        0.07701651515322906
+      ],
+      [
+        "err_cycles",
+        0.05900567222894318
+      ],
+      [
+        "hs_completion",
+        0.05381894436735755
+      ],
+      [
+        "err_trans",
+        0.048438163278781074
+      ],
+      [
+        "clk_high_frac",
+        0.0034810048449810667
+      ]
+    ],
+    "confusion": [
+      [
+        21,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        21,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        21,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        21,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        21
+      ]
+    ]
+  },
+  "E3_memory": {
+    "history_entries": 120,
+    "recurring_top": [
+      [
+        "AXI_TIMEOUT",
+        20
+      ],
+      [
+        "DFX_SCAN_FAILURE",
+        20
+      ],
+      [
+        "FIFO_OVERFLOW",
+        20
+      ]
+    ],
+    "history_file": "debug_history.jsonl"
+  },
+  "runtime_s": 3.42,
+  "seed": 42
+}

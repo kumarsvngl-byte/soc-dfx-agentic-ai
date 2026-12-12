@@ -1,0 +1,293 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+
+\begin{document}
+
+\title{AI-Driven DFX Failure Diagnosis for SoC Validation
+Using Adaptive Verification Agents}
+
+\author{\IEEEauthorblockN{Sandeep Kumar Vangala}
+\IEEEauthorblockA{SmartSoC Solutions Pvt. Ltd.\\
+Bengaluru, India\\
+sandeep.vangala@smartsocs.com}
+\and
+\IEEEauthorblockN{Karanam Uma Rani}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+kumarani@mrdu.edu.in}
+\and
+\IEEEauthorblockN{Geethu K. S.}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+geethukarunasudhamony@gmail.com}
+\and
+\IEEEauthorblockN{M. Santosh Kumar}
+\IEEEauthorblockA{Dept. of Electronics and Communication Engineering\\
+Malla Reddy (MR) Deemed to be University, India\\
+mskreddy.ece@mrdu.edu.in}}
+
+\maketitle
+
+\begin{abstract}
+Modern system-on-chip (SoC) verification produces large volumes of
+simulation logs, waveform traces, assertion failures, and
+design-for-testability (DFX) debug data, while manual debug remains
+slow and hard to scale. This paper presents an AI-driven adaptive
+verification framework that combines failure classification from
+logs, waveform anomaly detection from value-change-dump (VCD)
+features, a fusion debug agent, and persistent adaptive memory.
+The framework consumes artifacts from cocotb-based RTL simulation
+(logs and VCD waveforms) regardless of whether the producer is
+cocotb or a pyUVM front end, and is evaluated on seeded synthetic
+datasets built for this study: 720 templated failure logs in six
+classes and 350 simulated waveform traces in five classes.
+TF-IDF with Multinomial Naive Bayes reaches 100\% accuracy at full
+training size, with a few-shot learning curve rising from 85.6\%
+(3 logs/class) to 100\% (40/class); a RandomForest on temporal
+waveform features also reaches 100\% on the synthetic traces
+(top features: ready-without-valid events, stall cycles, reset
+transitions). Because templated/synthetic data saturate by
+construction, we report these as pipeline-validation results and
+analyze sample efficiency and limitations explicitly, together
+with an adaptive-memory demonstration over classified failures.
+\end{abstract}
+
+\begin{IEEEkeywords}
+SoC verification, DFX, failure classification, waveform intelligence,
+RandomForest, cocotb, adaptive debug memory
+\end{IEEEkeywords}
+
+\section{Introduction}
+System-on-chip verification consumes a majority of development
+effort as designs integrate multiple protocols, subsystems, and
+DFX structures such as scan chains and test access ports
+\cite{ieee1800}. Regression runs generate far more evidence
+(logs, waveforms, assertions) than engineers can inspect manually,
+and failures must be classified, localized, and correlated across
+runs before design fixes can be prioritized.
+
+Machine learning offers a practical automation layer: text
+classification over logs, temporal feature analysis over waveforms,
+and persistent memory of past failures to expose recurring
+patterns. Recent LLM-based work follows a similar propose/verify
+pattern for EDA tasks \cite{chateda2024,correctbench2025}; here we
+study the classical-ML version---small, deterministic, reproducible
+models whose behavior can be measured exactly---as the debug core
+of an adaptive verification agent.
+
+Contributions: (1) a unified artifact-driven framework (simulation
+logs + VCD waveforms $\rightarrow$ two learned models $\rightarrow$
+fusion debug agent $\rightarrow$ adaptive memory $\rightarrow$
+analytics); (2) a seeded synthetic benchmark (720 logs, 350 VCD
+traces) with full pipeline code released openly; (3) measured
+results including a few-shot learning curve, waveform feature
+importances, and explicit saturation/limitation analysis.
+
+\section{Related Work}
+Testbench methodology and coverage-driven verification are
+classical topics \cite{bergeron2006,accellera2021}; cocotb provides
+the Python coroutine testbench layer used here \cite{cocotb}.
+scikit-learn supplies the classifiers (TF-IDF vectorization,
+Naive Bayes, RandomForest) \cite{pedregosa2011,breiman2001}.
+LLM-based EDA agents such as ChatEDA \cite{chateda2024} and
+self-validating testbench generation in CorrectBench
+\cite{correctbench2025} exemplify the broader propose/verify
+trend; our framework differs in using small deterministic models
+for classification/diagnosis and reserving any generative component
+for optional summarization outside the measured loop.
+
+\section{Framework Architecture}
+Fig.~\ref{fig:arch} summarizes the flow. RTL simulation with
+cocotb produces logs and VCD waveforms. Two learned models consume
+them independently: a text classifier for log-based failure
+categorization and a waveform model over temporal features. A
+fusion debug agent combines category, predicted root cause, and
+waveform class into a recommendation, appends the case to adaptive
+memory (JSONL history), and emits analytics-ready records. Memory
+recurrence (repeated class/module) informs the next diagnosis.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/architecture.png}
+\caption{Adaptive verification framework: simulation artifacts feed
+log classification and waveform intelligence; the debug agent fuses
+them, updates adaptive memory, and produces analytics.}
+\label{fig:arch}
+\end{figure*}
+
+\section{Verification Environment}
+The reference SoC RTL comprises UART, SPI, GPIO, timer, JTAG TAP,
+and scan-chain blocks with an AXI-style interconnect model for
+protocol scenarios, simulated with Icarus Verilog and cocotb
+\cite{cocotb}. Waveform traces are written as VCD and parsed back
+for feature extraction, so producers based on cocotb or pyUVM
+\cite{accellera2021} can feed the same pipeline through identical
+artifacts; only cocotb-produced artifacts are measured here.
+
+\section{Log Classification}
+\subsection{Dataset}
+We generate 720 failure logs (120 per class: AXI timeout, DFX scan
+failure, FIFO overflow, clock failure, reset failure, handshake
+violation) from seeded templates with slot values (module/IDs,
+cycle counts), 20\% word dropout, cross-class filler phrases
+(present in 35\% of logs), noise tokens, and occasional word-order
+shuffling. This is a *synthetic templated* corpus: it validates the
+pipeline end-to-end but is separable by class keywords by
+construction (see Limitations).
+
+\subsection{Model and Results}
+Pipeline: TF-IDF (1--2 grams, sublinear TF) + Multinomial Naive
+Bayes, stratified 70/30 split (seed 42); logistic regression on
+the same features is the baseline. Both reach 100\% accuracy and
+macro-F1 at full training size (504 train / 216 test). To measure
+sample efficiency rather than saturation, Fig.~\ref{fig:learn}
+varies training logs per class: accuracy rises 85.6\% (3/class),
+91.7\% (5), 96.8\% (10), 99.5\% (20), 100\% (40). The curve, not
+the saturated endpoint, is the informative result for planning
+data collection on real logs.
+
+\section{Waveform Intelligence}
+\subsection{Traces and Features}
+Cycle traces (200 cycles: clk, rst, valid, ready, err) are
+generated for five classes (normal, deadlock, clock failure,
+reset failure, handshake violation; 70 traces/class, seeded),
+written as VCD files, and parsed with vcdvcd. Twelve temporal
+features are extracted: per-signal transition counts, clock-high
+and reset fractions, stall cycles and maximum stall run,
+ready-without-valid events, handshake completion rate, and error
+cycles.
+
+\subsection{Results}
+A RandomForest classifier (200 trees, stratified 70/30 split)
+reaches 100\% accuracy/macro-F1 on this synthetic trace set.
+Feature importances are dominated by
+\texttt{ready\_without\_valid} (0.209), \texttt{stall\_cycles}
+(0.123), \texttt{rst\_trans} (0.093), and \texttt{valid\_trans}
+(0.090)---consistent with the injected fault semantics.
+Confusion matrices for both models are shown in
+Fig.~\ref{fig:conf}. As with logs, perfect scores on synthetic
+traces demonstrate pipeline correctness, not field generalization.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/learning_curve.pdf}
+\caption{Few-shot learning curve for log classification
+(TF-IDF + Naive Bayes): test accuracy vs.\ training logs/class.}
+\label{fig:learn}
+\end{figure}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.48\textwidth]{figs/confusion_log.pdf}
+\hfill
+\includegraphics[width=0.48\textwidth]{figs/confusion_wave.pdf}
+\caption{Confusion matrices at full training size. Left: log
+classification (6 classes). Right: waveform RandomForest
+(5 classes). Both saturate on synthetic data (see Limitations).}
+\label{fig:conf}
+\end{figure*}
+
+\section{Debug Agent and Adaptive Memory}
+The fusion agent maps (log class, waveform class) to a root-cause
+hypothesis and a concrete next check (Table~\ref{tab:fusion}).
+
+\begin{table}[!t]
+\caption{Debug-agent fusion examples.}
+\label{tab:fusion}
+\centering
+\begin{tabular}{lll}
+\toprule
+Log class & Hypothesis & Next check \\
+\midrule
+AXI timeout & Slave deadlock & Handshake/ready logic \\
+Scan failure & Chain break & Shift/capture path \\
+Clock failure & Clock gate stuck & Clock gate, reset release \\
+FIFO overflow & Credit handling & FIFO full/ready path \\
+\bottomrule
+\end{tabular}
+\end{table} Every classified case is appended to a JSONL
+adaptive-memory history (log text, true/predicted class, timestamp
+fields, module tags); recurrence counts over the history surface
+dominant failure classes for analytics. In a 120-case memory demo
+the six classes recur uniformly by construction (20 each, tied
+top-3 reported), demonstrating the storage/correlation mechanism
+rather than a learned predictor.
+
+\section{Discussion and Limitations}
+\textbf{Saturation.} Both benchmarks use synthetic, templated data
+whose classes are keyword/feature separable; 100\% accuracy is
+therefore expected and must not be read as real-world performance.
+The few-shot curve (Fig.~\ref{fig:learn}) and feature-importance
+analysis are the defensible measurements. \textbf{Scale.} Traces
+are single-interface, 200-cycle windows; multi-clock SoC waveforms
+need segmentation and protocol-aware features. \textbf{Drift.}
+Real logs evolve with the design; memory recurrence helps detect
+drift but retraining policy is future work.
+\textbf{Generative models.} LLM summarization of debug reports is
+plausible but unevaluated here and excluded from all measured
+claims.
+
+\section{Conclusion}
+We presented an adaptive verification framework combining log
+classification, waveform intelligence, fusion debugging, and
+persistent memory over cocotb simulation artifacts. On seeded
+synthetic benchmarks the pipeline validates end-to-end (100\%
+full-data accuracy; graded few-shot curves and interpretable
+feature importances), with saturation and synthetic-data limits
+stated explicitly. The complete code, data generators, and results
+are released openly (see Code and Data Availability) to support
+reproduction on real regression logs and waveforms.
+
+\section*{Code and Data Availability}
+Code, seeded dataset generators, and results are available at
+\url{https://github.com/kumarsvngl-byte/soc-dfx-agentic-ai/tree/main/papers_previous/paper1_dfx_diagnosis}
+under the MIT License (manuscript: CC~BY~4.0). Environment:
+\texttt{papers\_previous/ENVIRONMENT.md} in the same repository.
+
+\section*{Acknowledgment}
+The authors acknowledge the use of AI-assisted language tools
+(Muse Ember~1.1 via OpenCode) for drafting and editing support.
+All technical contributions, experiments, and conclusions were
+developed and verified by the authors, who take full responsibility
+for the manuscript.
+
+\begin{thebibliography}{00}
+\bibitem{bergeron2006} J.~Bergeron, \emph{Writing Testbenches Using
+SystemVerilog}. Springer, 2006.
+
+\bibitem{accellera2021} Accellera Systems Initiative, ``Universal
+Verification Methodology (UVM),'' 2021. [Online]. Available:
+\url{https://accellera.org}
+
+\bibitem{cocotb} Cocotb developers, ``cocotb documentation.''
+[Online]. Available: \url{https://docs.cocotb.org}
+
+\bibitem{pedregosa2011} F.~Pedregosa \emph{et al.}, ``Scikit-learn:
+Machine learning in Python,'' \emph{J. Mach. Learn. Res.},
+vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{breiman2001} L.~Breiman, ``Random forests,''
+\emph{Mach. Learn.}, vol.~45, no.~1, pp.~5--32, 2001.
+
+\bibitem{ieee1800} \emph{IEEE Standard for SystemVerilog---Unified
+Hardware Design, Specification, and Verification Language},
+IEEE Std.~1800-2023, 2023.
+
+\bibitem{chateda2024} H.~Wu, Z.~He, X.~Zhang, X.~Yao, S.~Zheng,
+H.~Zheng, and B.~Yu, ``ChatEDA: A large language model powered
+autonomous agent for EDA,'' \emph{IEEE Trans. Comput.-Aided Des.
+Integr. Circuits Syst.}, vol.~43, no.~10, pp.~3184--3197, Oct.
+2024, doi:10.1109/TCAD.2024.3383347.
+
+\bibitem{correctbench2025} R.~Qiu, G.~L. Zhang, R.~Drechsler,
+U.~Schlichtmann, and B.~Li, ``CorrectBench: Automatic testbench
+generation with functional self-correction using LLMs for HDL
+design,'' in \emph{Proc. Design, Automation and Test in Europe
+Conf. (DATE)}, 2025, doi:10.23919/DATE64628.2025.10992873.
+\end{thebibliography}
+
+\end{document}

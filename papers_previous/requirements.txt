@@ -1,0 +1,15 @@
+# Environment for papers_previous (all 3 previous-paper rewrites)
+# Tested: Python 3.10.12, Linux x86-64, Dec 2026. See ENVIRONMENT.md.
+# External prerequisite (not pip): Icarus Verilog 11 (iverilog),
+#   Ubuntu: sudo apt-get install -y iverilog
+numpy>=2.0
+pandas>=2.0
+scikit-learn>=1.5
+matplotlib>=3.8
+cocotb>=2.0
+vcdvcd>=2.6
+networkx>=3.2
+pyverilog>=1.3
+tokenizers>=0.20
+# optional, only if enabling transformer training experiments:
+# torch>=2.0
