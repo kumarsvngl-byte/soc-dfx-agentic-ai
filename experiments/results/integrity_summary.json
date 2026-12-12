@@ -1,0 +1,131 @@
+{
+  "paper_tokens_pre_refs": 6296,
+  "sources": {
+    "ChatEDA": {
+      "source_tokens": 12574,
+      "overlap_5gram_pct": 0.275,
+      "overlap_8gram_pct": 0.224,
+      "example_matches": [
+        "a large language model powered autonomous agent for",
+        "and b yu chateda a large language model",
+        "b yu chateda a large language model powered",
+        "chateda a large language model powered autonomous agent",
+        "h zheng and b yu chateda a large"
+      ]
+    },
+    "ChipNeMo": {
+      "source_tokens": 15396,
+      "overlap_5gram_pct": 0.146,
+      "overlap_8gram_pct": 0.048,
+      "example_matches": [
+        "a large language model powered autonomous agent for",
+        "chateda a large language model powered autonomous agent",
+        "large language model powered autonomous agent for eda"
+      ]
+    },
+    "CorrectBench": {
+      "source_tokens": 6272,
+      "overlap_5gram_pct": 0.291,
+      "overlap_8gram_pct": 0.176,
+      "example_matches": [
+        "automatic testbench generation with functional self correction using",
+        "correctbench automatic testbench generation with functional self correction",
+        "functional self correction using llms for hdl design",
+        "g l zhang r drechsler u schlichtmann and",
+        "generation with functional self correction using llms for"
+      ]
+    },
+    "LayoutCopilot": {
+      "source_tokens": 12267,
+      "overlap_5gram_pct": 0.437,
+      "overlap_8gram_pct": 0.176,
+      "example_matches": [
+        "a large language model powered autonomous agent for",
+        "al chipnemo domain adapted llms for chip design",
+        "chateda a large language model powered autonomous agent",
+        "computer aided design of integrated circuits and systems",
+        "et al chipnemo domain adapted llms for chip"
+      ]
+    },
+    "ReAct": {
+      "source_tokens": 18562,
+      "overlap_5gram_pct": 0.049,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    },
+    "self:AGENTS.md": {
+      "source_tokens": 601,
+      "overlap_5gram_pct": 0.178,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    },
+    "self:OPENCODE_README.md": {
+      "source_tokens": 765,
+      "overlap_5gram_pct": 0.016,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    },
+    "self:README.md": {
+      "source_tokens": 787,
+      "overlap_5gram_pct": 0.129,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    },
+    "self:dfx_agentic_architecture.md": {
+      "source_tokens": 871,
+      "overlap_5gram_pct": 0.146,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    },
+    "self:trending_research_linkedin_scan.md": {
+      "source_tokens": 669,
+      "overlap_5gram_pct": 0.0,
+      "overlap_8gram_pct": 0.0,
+      "example_matches": []
+    }
+  },
+  "heuristic_stats": {
+    "paper": {
+      "sentences": 228,
+      "mean_sent_len": 23.5,
+      "std_sent_len": 20.4,
+      "lexical_diversity": 0.27,
+      "repeated_trigrams_ge5": 17
+    },
+    "ChatEDA": {
+      "sentences": 274,
+      "mean_sent_len": 20.7,
+      "std_sent_len": 15.1,
+      "lexical_diversity": 0.255,
+      "repeated_trigrams_ge5": 12
+    },
+    "ChipNeMo": {
+      "sentences": 289,
+      "mean_sent_len": 20.5,
+      "std_sent_len": 14.3,
+      "lexical_diversity": 0.251,
+      "repeated_trigrams_ge5": 32
+    },
+    "CorrectBench": {
+      "sentences": 266,
+      "mean_sent_len": 21.7,
+      "std_sent_len": 17.9,
+      "lexical_diversity": 0.208,
+      "repeated_trigrams_ge5": 20
+    },
+    "LayoutCopilot": {
+      "sentences": 251,
+      "mean_sent_len": 22.1,
+      "std_sent_len": 10.1,
+      "lexical_diversity": 0.236,
+      "repeated_trigrams_ge5": 26
+    },
+    "ReAct": {
+      "sentences": 204,
+      "mean_sent_len": 29.1,
+      "std_sent_len": 24.3,
+      "lexical_diversity": 0.236,
+      "repeated_trigrams_ge5": 31
+    }
+  }
+}
