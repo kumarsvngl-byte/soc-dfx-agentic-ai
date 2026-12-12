@@ -22,5 +22,21 @@ paper/*.out
 paper/*.synctex.gz
 paper/*.bbl
 paper/*.blg
+# IEEE Access template support files are IEEE-distributed; download per
+# paper/access/README.md instead of redistributing fonts/class in git.
+paper/access/*.aux
+paper/access/*.log
+paper/access/*.out
+paper/access/*.pfb
+paper/access/*.tfm
+paper/access/*.fd
+paper/access/*.map
+paper/access/ieeeaccess.cls
+paper/access/IEEEtran.cls
+paper/access/IEEEtran.bst
+paper/access/spotcolor.sty
+paper/access/logo.png
+paper/access/notaglinelogo.png
+paper/access/bullet.png
 
 experiments/results/_tmp_*

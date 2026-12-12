@@ -51,6 +51,9 @@ paper:
 paper-check:
 	/usr/bin/python3 experiments/check_paper.py
 
+paper-access:
+	cd paper/access && tectonic main_access.tex
+
 integrity:
 	/usr/bin/python3 experiments/integrity_check.py
 
@@ -58,4 +61,4 @@ wave:
 	fst2vcd $(PWD)/sim_build/$(TOPLEVEL).fst > $(PWD)/waves.vcd
 	gtkwave $(PWD)/waves.vcd &
 
-.PHONY: agent agent-skip-sim experiments paper paper-check integrity wave
+.PHONY: agent agent-skip-sim experiments paper paper-check paper-access integrity wave
