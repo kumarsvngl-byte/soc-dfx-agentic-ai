@@ -95,6 +95,16 @@ decides pass/fail, and the loop finishes offline without it.
   switching `CHAIN_LEN` — stale-parameter-build trap)
 - **E6** cocotb integration summary (`results.xml`/`coverage.json`)
 
+## Previous conference papers (separate repositories)
+
+Three earlier IEEE-conference manuscripts by the same authors are
+maintained as standalone repositories (code + measured experiments +
+paper each):
+
+- [ai-dfx-failure-diagnosis](https://github.com/kumarsvngl-byte/ai-dfx-failure-diagnosis) — AI-Driven DFX Failure Diagnosis (log classification + waveform RandomForest + adaptive memory)
+- [ai-semiconductor-cognition](https://github.com/kumarsvngl-byte/ai-semiconductor-cognition) — Semantic RTL parsing, dependency graph, IsolationForest anomaly detection, RTL tokenizer
+- [graph-based-soc-debugging](https://github.com/kumarsvngl-byte/graph-based-soc-debugging) — Graph-based scoring for root-cause signal localization (Top-1 91.1% / Top-3 100% on 180 injected-fault cases)
+
 ## Repository layout
 
 ```
