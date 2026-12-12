@@ -10,7 +10,17 @@ version: 1.0.0
 date-released: 2026-12-09
 license: MIT
 authors:
-  - name: "Soc DFX Agentic AI Contributors"
+  - name: "Sandeep Kumar Vangala"
+    affiliation: "SmartSoC Solutions Pvt. Ltd., Bengaluru, India"
+  - name: "Karanam Uma Rani"
+    affiliation: "Malla Reddy (MR) Deemed to be University, India"
+    email: "kumarani@mrdu.edu.in"
+  - name: "Geethu K. S."
+    affiliation: "Malla Reddy (MR) Deemed to be University, India"
+    email: "geethukarunasudhamony@gmail.com"
+  - name: "M. Santosh Kumar"
+    affiliation: "Malla Reddy (MR) Deemed to be University, India"
+    email: "mskreddy.ece@mrdu.edu.in"
 repository-code: "https://github.com/REPLACE_WITH_OWNER/soc-dfx-agentic-ai"
 keywords:
   - design-for-testability
