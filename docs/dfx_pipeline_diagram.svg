@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="640" viewBox="0 0 1700 640" font-family="DejaVu Sans, Arial, sans-serif">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+  </marker>
+  <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1700" height="640" fill="#f8fafc"/>
+
+<text x="850" y="52" font-size="24" font-weight="bold" fill="#0f2a44" text-anchor="middle">Agentic Pipeline — One Iteration, Repeated to Closure</text>
+
+<!-- 5 pipeline boxes: x=30 step320 w280, y=110 h=180 -->
+<g>
+  <rect x="30" y="110" width="280" height="180" rx="16" fill="#6d28d9"/>
+  <text x="170" y="158" font-size="21" font-weight="bold" fill="#ffffff" text-anchor="middle">1 · PLAN</text>
+  <text x="170" y="196" font-size="16" fill="#ede9fe" text-anchor="middle">PlannerAgent</text>
+  <text x="170" y="226" font-size="14.5" fill="#ddd6fe" text-anchor="middle">RTL → DFx plan</text>
+  <text x="170" y="252" font-size="14.5" fill="#ddd6fe" text-anchor="middle">fault sites · limits</text>
+</g>
+<g>
+  <rect x="350" y="110" width="280" height="180" rx="16" fill="#b45309"/>
+  <text x="490" y="158" font-size="21" font-weight="bold" fill="#ffffff" text-anchor="middle">2 · PATTERNS</text>
+  <text x="490" y="196" font-size="16" fill="#fff7ed" text-anchor="middle">PatternAgent</text>
+  <text x="490" y="226" font-size="14.5" fill="#ffedd5" text-anchor="middle">pool → compaction</text>
+  <text x="490" y="252" font-size="14.5" fill="#ffedd5" text-anchor="middle">patterns.json</text>
+</g>
+<g>
+  <rect x="670" y="110" width="280" height="180" rx="16" fill="#1d4ed8"/>
+  <text x="810" y="158" font-size="21" font-weight="bold" fill="#ffffff" text-anchor="middle">3 · EXECUTE</text>
+  <text x="810" y="196" font-size="16" fill="#dbeafe" text-anchor="middle">ExecutorAgent</text>
+  <text x="810" y="226" font-size="14.5" fill="#bfdbfe" text-anchor="middle">cocotb DFx run</text>
+  <text x="810" y="252" font-size="14.5" fill="#bfdbfe" text-anchor="middle">results + logs</text>
+</g>
+<g>
+  <rect x="990" y="110" width="280" height="180" rx="16" fill="#0f766e"/>
+  <text x="1130" y="158" font-size="21" font-weight="bold" fill="#ffffff" text-anchor="middle">4 · ANALYSE</text>
+  <text x="1130" y="196" font-size="16" fill="#ccfbf1" text-anchor="middle">Coverage·Diagnosis·Triage</text>
+  <text x="1130" y="226" font-size="14.5" fill="#99f6e4" text-anchor="middle">gaps · suspects</text>
+  <text x="1130" y="252" font-size="14.5" fill="#99f6e4" text-anchor="middle">issues · advice</text>
+</g>
+<g>
+  <rect x="1310" y="110" width="280" height="180" rx="16" fill="#065f46"/>
+  <text x="1450" y="158" font-size="21" font-weight="bold" fill="#ffffff" text-anchor="middle">5 · CLOSURE</text>
+  <text x="1450" y="196" font-size="16" fill="#d1fae5" text-anchor="middle">Gate + Report</text>
+  <text x="1450" y="226" font-size="14.5" fill="#a7f3d0" text-anchor="middle">sim ✓ ∧ cov ≥ target</text>
+  <text x="1450" y="252" font-size="14.5" fill="#a7f3d0" text-anchor="middle">→ dfx_report</text>
+</g>
+
+<!-- forward arrows -->
+<path d="M312,200 L340,200" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M632,200 L660,200" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M952,200 L980,200" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+<path d="M1272,200 L1300,200" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+
+<!-- feedback loop: Closure -> Pattern -->
+<path d="M1450,292 L1450,415 L490,415 L490,298" fill="none" stroke="#b45309" stroke-width="3.5" marker-end="url(#arrO)"/>
+<rect x="735" y="392" width="630" height="34" rx="8" fill="#f8fafc" stroke="#b45309" stroke-width="1.5"/>
+<text x="1050" y="414" font-size="15" fill="#92400e" text-anchor="middle">not met → new seed + targeted candidates (max 3 iterations)</text>
+
+<!-- blackboard strip -->
+<path d="M170,292 L170,468 M810,292 L810,468 M1130,292 L1130,468 M1450,292 L1450,468" stroke="#64748b" stroke-width="2" stroke-dasharray="6 5" fill="none"/>
+<g>
+  <rect x="30" y="474" width="1640" height="92" rx="14" fill="#0f2a44"/>
+  <text x="850" y="512" font-size="18" font-weight="bold" fill="#ffffff" text-anchor="middle">BLACKBOARD — shared state recorded every iteration</text>
+  <text x="850" y="542" font-size="14.5" fill="#bfdbfe" text-anchor="middle">plan · patterns · results · coverage · diagnosis · triage &nbsp;&nbsp;|&nbsp;&nbsp; Pattern sees Diagnosis advice next round ↑</text>
+</g>
+<text x="850" y="612" font-size="13.5" fill="#64748b" text-anchor="middle">Planner runs once; steps 2–5 repeat until closure or iteration limit.</text>
+</svg>

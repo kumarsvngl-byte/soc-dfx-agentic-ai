@@ -298,7 +298,8 @@ our DiagnosisAgent exploits rather than obscures (\S\ref{sec:diag}).
 \section{Architecture}
 \label{sec:arch}
 
-Fig.~\ref{fig:arch} shows the implemented system.  Four layers are
+Fig.~\ref{fig:arch} shows the implemented system structure, and
+Fig.~\ref{fig:pipeline} its simplified iteration pipeline.  Four layers are
 strictly separated.  \textbf{Agents} decide; \textbf{tools} do
 (stateless, JSON-in/JSON-out: JUnit-XML parsing, coverage reading,
 XOR difference, fault simulation); the \textbf{blackboard} is the
@@ -326,6 +327,17 @@ advises Triage only and never gates; DUT/testbench artifacts return
 as typed data. Iteration sequence: Algorithm~\ref{alg:orch};
 supplementary flow diagram in the artifact repository.}
 \label{fig:arch}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figs/pipeline.png}
+\caption{Agentic pipeline (simplified iteration sequence). The
+Planner runs once; steps 2--5 repeat until the closure gate
+(simulation passed and fault coverage at least target) or the
+iteration limit.  Diagnosis advice feeds targeted candidates into
+the next round, and the blackboard records each iteration.}
+\label{fig:pipeline}
 \end{figure*}
 
 \textbf{PlannerAgent} statically parses scan, JTAG, and SoC RTL
