@@ -55,7 +55,7 @@ is structurally easy, and Python-loop overhead dominates at
 
 \begin{IEEEkeywords}
 Design for testability, scan testing, fault simulation, fault
-diagnosis, autonomous agents, hardware verification, JTAG,
+diagnosis, agentic AI, hardware verification, JTAG,
 IEEE Std.~1149.1.
 \end{IEEEkeywords}
 
@@ -76,7 +76,13 @@ compress test data volume by orders of magnitude
 \cite{rajski2004}.  Task (iii), however, remains largely manual:
 an engineer reads logs, notices which coverage bins never fired,
 guesses which flop a mismatched scan readout implicates, and
-iterates by hand.
+iterates by hand.  In 2026 this loop is being automated
+industrially---Cadence reports $>$40$\times$ faster RTL validation
+with signoff-engine-grounded agents \cite{cadence2026}, and
+Synopsys reports DV-agent coverage-closure gains on 12k-line and
+285k-line designs \cite{synopsys2026}---but vendor claims are
+workload-dependent and closed, reinforcing the need for open,
+deterministically checkable DFx agents.
 
 LLM-based agents have recently been shown to decompose EDA tasks,
 generate tool scripts, and execute them in a loop
@@ -698,6 +704,17 @@ suites (per-run overwrite).  Each limitation is
 detected, reported, or bounded by an experiment above rather than
 assumed away.
 
+\textbf{Industry convergence (2026).}  Concurrent industrial systems
+converge on the same principle---agents propose, deterministic
+engines dispose---grounding vendor agents in signoff
+simulators/formal tools \cite{cadence2026,synopsys2026} and exposing
+structured evidence to agent harnesses through tool contracts.
+Our work aligns with that consensus in the DFx sub-domain (scan/ATPG
+depth remains underserved by DV-centric vendor agents) while staying
+fully open and reproducible at prototype scale; independent
+benchmarking culture---shared rubrics, published limitations---is
+adopted here via E1--E8 and the desk-check script.
+
 \textbf{Threats to validity.}  \emph{Construct:} fault coverage is
 measured against the single stuck-at model of \S\ref{sec:background}
 only; transition/delay and cell-aware defects may behave
@@ -810,6 +827,15 @@ LLM-powered multiagent collaborative framework for interactive
 analog layout design,'' \emph{IEEE Trans. Comput.-Aided Des.
 Integr. Circuits Syst.}, vol.~44, no.~8, pp.~3126--3139, Aug. 2025,
 doi:10.1109/TCAD.2025.3529805.
+
+\bibitem{cadence2026} Cadence Design Systems, ``Cadence expands
+ChipStack AI super agent with a new agent for RTL generation and
+early PPA optimization,'' Press release, Sep. 2026. [Online].
+Available: \url{https://www.cadence.com/en_US/home/company/newsroom/press-releases/pr/2026/cadence-expands-chipstack-ai-super-agent-with-a-new-agent-for.html}
+
+\bibitem{synopsys2026} Synopsys, ``Agentic AI drives verification
+closure and thermal analysis,'' Synopsys Blog, Sep. 2026. [Online].
+Available: \url{https://www.synopsys.com/blogs/chip-design/agentic-ai-drives-verification-closure-thermal-analysis.html}
 
 \bibitem{cocotb} Cocotb developers, ``cocotb documentation,''
 [Online]. Available: \url{https://docs.cocotb.org}. Accessed: 2026.
