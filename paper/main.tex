@@ -150,12 +150,12 @@ scan-register structures underlying modern serial chains trace to
 Eichelberger and Williams \cite{eichelberger1977}.  Controllability
 and observability measures in the SCOAP tradition
 \cite{goldstein1979} remain the vocabulary in which testability is
-quantified.  Wang, Wu, and Wen \cite{wang2006} present the modern
+quantified.  Wang, Wu, and Wen \cite{wang2006,bushnell2000} present the modern
 synthesis, including the standard practice---exploited by our
 PatternAgent---of fault-simulating a candidate pool (directed and
 pseudorandom patterns) and guiding further generation by the faults
 that remain undetected.  ATPG history runs from Roth's D-algorithm
-to Goel's PODEM, which searches only primary-input space with
+\cite{roth1966} to Goel's PODEM, which searches only primary-input space with
 backtracing and X-path checks \cite{goel1981}; for a serial scan
 chain the primary-input space collapses to the shifted-in bit
 sequence, which is exactly the space our simulator enumerates
@@ -165,7 +165,9 @@ industrial-scale counterpart of our compaction objective:
 minimize applied patterns subject to a coverage target.  Our
 greedy set-cover compaction is deliberately simple; \S\ref{sec:disc}
 discusses where it must yield to EDT-style decompression and
-commercial ATPG.
+commercial ATPG.  Classical scan diagnosis likewise localizes
+failing cells from faulty signatures and partitioning
+\cite{rajski1999diag,bayrak2005,ghosh1999,mcanney1987}.
 
 \subsection{Standard test access}
 IEEE Std.~1149.1 defines the test access port (TAP) and
@@ -184,7 +186,12 @@ RTL-to-GDSII requirements into subtasks, generating tool scripts,
 and executing them, published in TCAD \cite{chateda2024}; the
 TODAES survey of Pan \emph{et al.} \cite{pan2025} organizes LLM-for-EDA
 work and repeatedly notes limited LLM familiarity with EDA tool
-usage as a reliability bottleneck.  General agent foundations we
+usage as a reliability bottleneck.  Domain-adapted models such as
+ChipNeMo \cite{chipnemo2023} and self-validating testbench
+generation in CorrectBench \cite{correctbench2025}---LLM proposes,
+deterministic simulation validates and corrects---exemplify the
+same propose/verify split we adopt for DFx
+(Table~\ref{tab:frameworks}).  General agent foundations we
 draw on are ReAct, which interleaves reasoning traces with
 environment actions \cite{react2023}, and Reflexion, which stores
 verbal feedback in episodic memory for subsequent attempts
@@ -207,21 +214,45 @@ entirely (Table~\ref{tab:comparison}).
 
 \begin{table*}[!t]
 \caption{Architectural comparison. ``Typical'' summarizes widely used
-industrial practice, not a specific vendor product.}
+industrial practice, not a specific vendor product; vendor column
+summarizes 2026 platform claims \cite{cadence2026,synopsys2026},
+which are workload-dependent and not independently benchmarked.}
 \label{tab:comparison}
 \centering
-\begin{tabular}{lccc}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
 \toprule
-Capability & Conventional ATPG flow & LLM-agent flow (ChatEDA type) & This work \\
+Capability & Conventional ATPG & LLM-agent flows & Vendor platforms (2026) & This work \\
 \midrule
-Deterministic pass/fail gating & Yes & No (LLM-generated scripts) & \textbf{Yes} (fault-sim) \\
-Cycle-accurate fault simulation & Yes (compiled) & Via external tools & Yes (Python, bit-parallel) \\
-Fault diagnosis to suspect set & Partial (diagnosis tools) & Ad hoc & Yes (dual-model fusion) \\
-Targeted generation for undetected faults & Yes (ATPG) & No & Yes \\
-LLM use & None & Controller/gating & Advisory triage only \\
-Open reproducible artifact & No (commercial) & Partial & \textbf{Yes (MIT/CC BY)} \\
+Deterministic pass/fail gating & Yes & No (LLM scripts) & Via signoff engines (claimed) & \textbf{Yes} (fault-sim) \\
+Cycle-accurate fault simulation & Yes (compiled) & Via external tools & Signoff simulators & Yes (Python, bit-parallel) \\
+Fault diagnosis to suspect set & Partial (diag.\ tools) & Ad hoc & Autonomous triage/RCA (claimed) & Yes (dual-model fusion) \\
+Targeted gen.\ for undetected faults & Yes (ATPG) & No & Coverage-closure agents (claimed) & Yes \\
+LLM role & None & Controller & Reasoning controller + checkpoints & Advisory triage only \\
+Benchmark transparency & Closed industrial data & Published task benchmarks & Undisclosed measurement & E1--E8 open scripts \\
+Scale demonstrated & Industrial SoCs & RTL-to-GDS flows & 285k-line SoC demo (vendor) & 128-flop sim.; 64-flop cocotb \\
+Open reproducible artifact & No (commercial) & Partial & No & \textbf{Yes (MIT/CC BY)} \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
+\end{table*}
+
+\begin{table*}[!t]
+\caption{Framework cross-comparison with recent LLM/multi-agent EDA systems.}
+\label{tab:frameworks}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llllll}
+\toprule
+System & Domain & Decision maker & Shared state & Evaluation & Open artifact \\
+\midrule
+ChatEDA \cite{chateda2024} & RTL-to-GDS flow & LLM controller scripts & Task decomposition & Flow tasks vs.\ GPT-4 & Code released \\
+Atelier \cite{atelier2026} & Analog design & LLM agents (graph-of-thoughts) & Curated knowledge templates & Opamp/comparator vs.\ baselines & Code on GitHub \\
+LayoutCopilot \cite{layoutcopilot2025} & Analog layout & LLM multiagents: intent$\rightarrow$commands & Knowledge base & Concrete/abstract requests & Paper + code \\
+CorrectBench \cite{correctbench2025} & Testbench generation & LLM generates; sim.\ self-validates & Scenario feedback & 156 tasks, pass ratios & MIT open source \\
+ChipNeMo \cite{chipnemo2023} & Chip-design assistant & Domain-adapted LLM & Retrieval corpus & Chat/script/bug tasks & Paper only \\
+\textbf{This work} & \textbf{SoC DFx scan/JTAG} & \textbf{Deterministic fault sim; LLM advisory} & \textbf{Blackboard (typed)} & \textbf{E1--E8 exhaustive$\rightarrow$128 flops} & \textbf{MIT/CC BY} \\
+\bottomrule
+\end{tabular}}
 \end{table*}
 
 \section{Background and Fault Model}
@@ -287,11 +318,13 @@ never gate closure (\S\ref{sec:disc}).
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figs/architecture.png}
-\caption{Implemented agentic DFx flow. Main pipeline (1--5) with
-closure feedback (top), supporting Coverage/Diagnosis/Triage
-agents, and shared infrastructure (blackboard, tools, optional LLM,
-DUT/testbench). All gating decisions are deterministic; the LLM is
-advisory only.}
+\caption{Agentic architecture (structural view, not a step
+sequence). Specialist agents coordinate through the Orchestrator
+(closure gate) and shared blackboard; deterministic tools (fault
+simulation, parsers) service the agents; the optional LLM (dashed)
+advises Triage only and never gates; DUT/testbench artifacts return
+as typed data. Iteration sequence: Algorithm~\ref{alg:orch};
+supplementary flow diagram in the artifact repository.}
 \label{fig:arch}
 \end{figure*}
 
@@ -827,6 +860,41 @@ LLM-powered multiagent collaborative framework for interactive
 analog layout design,'' \emph{IEEE Trans. Comput.-Aided Des.
 Integr. Circuits Syst.}, vol.~44, no.~8, pp.~3126--3139, Aug. 2025,
 doi:10.1109/TCAD.2025.3529805.
+
+\bibitem{roth1966} J.~P. Roth, ``Diagnosis of automata failures: A
+calculus and a method,'' \emph{IBM J. Res. Develop.}, pp.~278--281,
+1966.
+
+\bibitem{bushnell2000} M.~L. Bushnell and V.~D. Agrawal,
+\emph{Essentials of Electronic Testing for Digital, Memory and
+Mixed-Signal VLSI Circuits}. Springer, 2000.
+
+\bibitem{rajski1999diag} J.~Rajski and J.~Tyszer, ``Diagnosis of
+scan cells in BIST environment,'' \emph{IEEE Trans. Comput.},
+vol.~48, no.~7, pp.~724--731, Jul. 1999, doi:10.1109/12.780879.
+
+\bibitem{bayrak2005} I.~Bayraktaroglu and A.~Orailoglu, ``The
+construction of optimal deterministic partitionings in scan-based
+BIST fault diagnosis,'' \emph{IEEE Trans. Comput.}, vol.~54, no.~1,
+pp.~61--75, Jan. 2005, doi:10.1109/TC.2005.14.
+
+\bibitem{ghosh1999} J.~Ghosh-Dastidar, D.~Das, and N.~A. Touba,
+``Fault diagnosis in scan-based BIST using both time and space
+information,'' in \emph{Proc. Int. Test Conf.}, 1999,
+pp.~95--102, doi:10.1109/TEST.1999.805618.
+
+\bibitem{mcanney1987} W.~H. McAnney and J.~Savir, ``There is
+information in faulty signatures,'' in \emph{Proc. Int. Test
+Conf.}, 1987, pp.~630--636.
+
+\bibitem{chipnemo2023} M.~Liu \emph{et al.}, ``ChipNeMo:
+Domain-adapted LLMs for chip design,'' arXiv:2311.00176, 2023.
+
+\bibitem{correctbench2025} R.~Qiu, G.~L. Zhang, R.~Drechsler,
+U.~Schlichtmann, and B.~Li, ``CorrectBench: Automatic testbench
+generation with functional self-correction using LLMs for HDL
+design,'' in \emph{Proc. Design, Automation and Test in Europe
+Conf. (DATE)}, 2025, doi:10.23919/DATE64628.2025.10992873.
 
 \bibitem{cadence2026} Cadence Design Systems, ``Cadence expands
 ChipStack AI super agent with a new agent for RTL generation and

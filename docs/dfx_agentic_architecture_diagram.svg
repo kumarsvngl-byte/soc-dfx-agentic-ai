@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1150" viewBox="0 0 1700 1150" font-family="DejaVu Sans, Arial, sans-serif">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+  </marker>
+  <marker id="arrD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+    <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1700" height="1150" fill="#f8fafc"/>
+
+<!-- Header -->
+<rect x="0" y="0" width="1700" height="84" fill="#0f2a44"/>
+<text x="42" y="38" font-size="31" font-weight="bold" fill="#ffffff">SoC DFX Verification — Agentic Architecture</text>
+<text x="42" y="64" font-size="16" fill="#bfdbfe">Structural view: specialist agents · shared blackboard · deterministic tools · DUT/testbench &nbsp;|&nbsp; LLM advisory only</text>
+
+<!-- Layer labels (left edge) -->
+<text x="30" y="112" font-size="13" font-weight="bold" fill="#64748b" letter-spacing="2">COORDINATION</text>
+<text x="30" y="722" font-size="13" font-weight="bold" fill="#64748b" letter-spacing="2">DUT / TESTBENCH</text>
+
+<!-- Entry + Orchestrator -->
+<g>
+  <rect x="30" y="122" width="360" height="90" rx="14" fill="#334155"/>
+  <text x="54" y="154" font-size="18" font-weight="bold" fill="#ffffff">ENTRY POINTS</text>
+  <text x="54" y="180" font-size="14" fill="#e2e8f0">CLI orchestrator · agent_core/</text>
+  <text x="54" y="201" font-size="13" fill="#cbd5e1">--target/--seed · --resume/--history</text>
+</g>
+<g>
+  <rect x="450" y="122" width="1220" height="90" rx="14" fill="#0f2a44"/>
+  <text x="476" y="154" font-size="19" font-weight="bold" fill="#ffffff">ORCHESTRATOR — COORDINATION &amp; CLOSURE</text>
+  <text x="476" y="181" font-size="14.5" fill="#bfdbfe">sequences agents · applies closure gate: sim passed ∧ fault coverage ≥ target · persists/archives blackboard</text>
+  <text x="476" y="202" font-size="13" fill="#93c5fd">not a super-agent: it routes typed artifacts between specialists (Algorithm 1)</text>
+</g>
+<path d="M392,167 L440,167" stroke="#334155" stroke-width="4" marker-end="url(#arr)"/>
+
+<!-- Orchestrator -> agents bus -->
+<path d="M1055,214 L1055,238 M158,238 L1543,238" stroke="#334155" stroke-width="2.5" fill="none"/>
+<path d="M158,238 L158,254 M435,238 L435,254 M712,238 L712,254 M989,238 L989,254 M1266,238 L1266,254 M1543,238 L1543,254" stroke="#334155" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="1560" y="242" font-size="12.5" fill="#475569">coordination</text>
+
+<!-- Agent row (6 specialists, w=256 step277) -->
+<g>
+  <rect x="30" y="260" width="256" height="178" rx="14" fill="#6d28d9"/>
+  <text x="50" y="292" font-size="17" font-weight="bold" fill="#ffffff">PLANNER</text>
+  <text x="50" y="320" font-size="13.5" fill="#ede9fe">RTL → DFx plan</text>
+  <text x="50" y="343" font-size="13" fill="#ddd6fe">chains · C/O · faults</text>
+  <text x="50" y="366" font-size="13" fill="#ddd6fe">limitations[]</text>
+  <text x="50" y="396" font-size="12.5" fill="#ffffff">out: plan</text>
+</g>
+<g>
+  <rect x="307" y="260" width="256" height="178" rx="14" fill="#b45309"/>
+  <text x="327" y="292" font-size="17" font-weight="bold" fill="#ffffff">PATTERN</text>
+  <text x="327" y="320" font-size="13.5" fill="#fff7ed">candidates + targeted</text>
+  <text x="327" y="343" font-size="13" fill="#ffedd5">greedy compaction</text>
+  <text x="327" y="366" font-size="13" fill="#ffedd5">via fault_sim tools</text>
+  <text x="327" y="396" font-size="12.5" fill="#ffffff">out: patterns.json</text>
+</g>
+<g>
+  <rect x="584" y="260" width="256" height="178" rx="14" fill="#1d4ed8"/>
+  <text x="604" y="292" font-size="17" font-weight="bold" fill="#ffffff">EXECUTOR</text>
+  <text x="604" y="320" font-size="13.5" fill="#dbeafe">cocotb run (make)</text>
+  <text x="604" y="343" font-size="13" fill="#bfdbfe">DFX_PATTERNS_JSON</text>
+  <text x="604" y="366" font-size="13" fill="#bfdbfe">clean build · seed</text>
+  <text x="604" y="396" font-size="12.5" fill="#ffffff">out: results + logs</text>
+</g>
+<g>
+  <rect x="861" y="260" width="256" height="178" rx="14" fill="#0f766e"/>
+  <text x="881" y="292" font-size="17" font-weight="bold" fill="#ffffff">COVERAGE</text>
+  <text x="881" y="320" font-size="13.5" fill="#ccfbf1">merged coverage.json</text>
+  <text x="881" y="343" font-size="13" fill="#99f6e4">DFx bins · gaps</text>
+  <text x="881" y="366" font-size="13" fill="#99f6e4">advisory (non-gating)</text>
+  <text x="881" y="396" font-size="12.5" fill="#ffffff">out: gap analysis</text>
+</g>
+<g>
+  <rect x="1138" y="260" width="256" height="178" rx="14" fill="#b91c1c"/>
+  <text x="1158" y="292" font-size="17" font-weight="bold" fill="#ffffff">DIAGNOSIS</text>
+  <text x="1158" y="320" font-size="13.5" fill="#fee2e2">readback diff ⊕ signature</text>
+  <text x="1158" y="343" font-size="13" fill="#fecaca">suspect sets</text>
+  <text x="1158" y="366" font-size="13" fill="#fecaca">undetected-fault advice</text>
+  <text x="1158" y="396" font-size="12.5" fill="#ffffff">out: suspects → Pattern</text>
+</g>
+<g>
+  <rect x="1415" y="260" width="256" height="178" rx="14" fill="#475569"/>
+  <text x="1435" y="292" font-size="17" font-weight="bold" fill="#ffffff">TRIAGE</text>
+  <text x="1435" y="320" font-size="13.5" fill="#e2e8f0">deterministic rules first</text>
+  <text x="1435" y="343" font-size="13" fill="#cbd5e1">X-prop · mismatch · limits</text>
+  <text x="1435" y="366" font-size="13" fill="#cbd5e1">severity-sorted issues</text>
+  <text x="1435" y="396" font-size="12.5" fill="#ffffff">out: issues → report</text>
+</g>
+
+<!-- Agents <-> services bus -->
+<path d="M158,440 L158,480 M435,440 L435,480 M712,440 L712,480 M989,440 L989,480 M1266,440 L1266,480 M1543,440 L1543,480 M158,480 L1543,480" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 5" fill="none"/>
+<rect x="640" y="458" width="420" height="22" fill="#f8fafc"/>
+<text x="850" y="473" font-size="13" fill="#64748b" text-anchor="middle">agents ↔ shared services (typed artifacts)</text>
+<path d="M180,480 L180,514 M500,480 L500,514 M850,480 L850,514 M1100,480 L1100,514 M1490,480 L1490,514" stroke="#64748b" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#arrD)" fill="none"/>
+
+<!-- Services row -->
+<g>
+  <rect x="30" y="520" width="640" height="150" rx="14" fill="#0f2a44"/>
+  <text x="54" y="556" font-size="19" font-weight="bold" fill="#ffffff">BLACKBOARD — SHARED MEMORY</text>
+  <text x="54" y="584" font-size="14" fill="#bfdbfe">plan · iterations · coverage · diagnosis · triage</text>
+  <text x="54" y="608" font-size="13.5" fill="#93c5fd">persisted savepoint + per-run archive (results/history/)</text>
+  <text x="54" y="634" font-size="13.5" fill="#93c5fd">every agent reads / writes through this hub</text>
+</g>
+<g>
+  <rect x="710" y="520" width="560" height="150" rx="14" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+  <text x="734" y="556" font-size="19" font-weight="bold" fill="#334155">TOOLS LAYER (pure, JSON)</text>
+  <text x="734" y="584" font-size="14" fill="#334155">fault_sim: reference + bit-parallel lanes</text>
+  <text x="734" y="608" font-size="13.5" fill="#64748b">results.xml / coverage parsers · XOR diff · check_paper</text>
+  <text x="734" y="634" font-size="13.5" fill="#64748b">deterministic gating lives here — not in the LLM</text>
+</g>
+<g>
+  <rect x="1310" y="520" width="360" height="150" rx="14" fill="#ffffff" stroke="#7c3aed" stroke-width="3" stroke-dasharray="9 6"/>
+  <text x="1334" y="556" font-size="19" font-weight="bold" fill="#7c3aed">LLM — OPTIONAL</text>
+  <text x="1334" y="584" font-size="14" fill="#334155">llm.py only · Triage advisory</text>
+  <text x="1334" y="608" font-size="13.5" fill="#64748b">Gemini if key set — never gates</text>
+  <text x="1334" y="634" font-size="13.5" fill="#64748b">no key → skipped, same verdicts</text>
+</g>
+<text x="1490" y="510" font-size="12.5" fill="#7c3aed" text-anchor="middle">↑ advisory link to Triage only</text>
+
+<!-- Services <-> DUT arrows -->
+<path d="M800,672 L800,724" stroke="#334155" stroke-width="3.5" marker-end="url(#arr)"/>
+<path d="M1160,724 L1160,672" stroke="#0f766e" stroke-width="3.5" marker-end="url(#arr)"/>
+<text x="740" y="705" font-size="13" fill="#334155">Executor: patterns → sim</text>
+<text x="1178" y="705" font-size="13" fill="#0f766e">coverage.json ↑</text>
+
+<!-- DUT / TB row -->
+<g>
+  <rect x="30" y="730" width="1640" height="170" rx="16" fill="#0f2a44"/>
+  <text x="54" y="766" font-size="18" font-weight="bold" fill="#ffffff">WRAPPED SoC + COCOTB TESTBENCH</text>
+  <rect x="60" y="784" width="500" height="92" rx="10" fill="#ffffff"/>
+  <text x="80" y="816" font-size="15" font-weight="bold" fill="#0f2a44">RTL DUT</text>
+  <text x="80" y="842" font-size="13" fill="#334155">soc_top: UART/SPI/GPIO/Timer/JTAG</text>
+  <text x="80" y="865" font-size="13" fill="#334155">scan_chain[SCAN_WIDTH] · dfx_wrapped_soc</text>
+  <rect x="600" y="784" width="520" height="92" rx="10" fill="#ffffff"/>
+  <text x="620" y="816" font-size="15" font-weight="bold" fill="#0f2a44">COCOTB ENVIRONMENT</text>
+  <text x="620" y="842" font-size="13" fill="#334155">functional agents/checkers · ScanAgent</text>
+  <text x="620" y="865" font-size="13" fill="#334155">cycle scoreboards · X-prop monitor · deposits</text>
+  <rect x="1160" y="784" width="480" height="92" rx="10" fill="#ffffff"/>
+  <text x="1180" y="816" font-size="15" font-weight="bold" fill="#0f2a44">ARTIFACTS</text>
+  <text x="1180" y="842" font-size="13" fill="#334155">results.xml · coverage.json · sim logs</text>
+  <text x="1180" y="865" font-size="13" fill="#334155">dfx_report.md/json · patterns.json</text>
+</g>
+
+<!-- Design principles footer -->
+<g>
+  <rect x="30" y="940" width="1640" height="150" rx="16" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+  <text x="54" y="976" font-size="18" font-weight="bold" fill="#065f46">DESIGN PRINCIPLES</text>
+  <text x="54" y="1008" font-size="15" fill="#334155">1 · Deterministic gating — fault simulation decides detection, compaction, and closure.</text>
+  <text x="54" y="1036" font-size="15" fill="#334155">2 · Advisory LLM — Triage commentary only; offline operation is complete without it.</text>
+  <text x="54" y="1064" font-size="15" fill="#334155">3 · Open &amp; reproducible — MIT code / CC BY paper; experiments E1–E8 regenerate every result.</text>
+</g>
+<text x="850" y="1126" font-size="13.5" fill="#64748b" text-anchor="middle">Iteration sequence (flow) is summarized in Algorithm 1; supplementary flow diagram: docs/dfx_agentic_flow.png</text>
+</svg>
