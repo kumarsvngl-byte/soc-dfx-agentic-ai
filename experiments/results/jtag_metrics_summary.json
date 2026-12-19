@@ -1,0 +1,24 @@
+{
+  "states_total": 16,
+  "transitions_total": 32,
+  "sequence_states_visited": 14,
+  "sequence_transitions_covered": 20,
+  "sequence_transition_coverage_pct": 62.5,
+  "shortest_tms_paths_from_rti": {
+    "SHIFTDR": "100",
+    "SHIFTIR": "1100",
+    "CAPDR": "10",
+    "CAPIR": "110",
+    "PAUSEDR": "1010",
+    "PAUSEIR": "11010",
+    "UPDTDR": "1011",
+    "UPDTIR": "11011",
+    "TLR": "111"
+  },
+  "idcode_read_cycles": 41,
+  "idcode_dr_cycles": 38,
+  "bypass8_cycles": 14,
+  "reset_5xtms_from_any_state": true,
+  "stub_states": 3,
+  "stub_transitions": 3
+}

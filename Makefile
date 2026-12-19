@@ -34,14 +34,23 @@ export PYTHONPATH := $(PWD):$(PWD)/tb:$(PWD)/tb/tests:$(PYTHONPATH)
 
 COMPILE_ARGS += -g2012 -Pdfx_wrapped_soc.SCAN_WIDTH=$(CHAIN_LEN) -Pdfx_locked_soc.SCAN_WIDTH=$(CHAIN_LEN)
 
+include $(shell cocotb-config --makefiles)/Makefile.sim
+
+# Alternate-DUT suites (invoked explicitly; defined after the include so
+# bare `make` still runs the default dfx_wrapped_soc suite above).
+jtagfull:
+	rm -rf $(PWD)/sim_build
+	$(MAKE) -f $(shell cocotb-config --makefiles)/Makefile.sim \
+	    TOPLEVEL=dfx_jtag_soc COCOTB_TEST_MODULES=test_jtag_full \
+	    VERILOG_SOURCES="$(PWD)/rtl/dfx_jtag_soc.v $(PWD)/rtl/jtag_tap_full.v $(PWD)/rtl/scan_chain.v $(PWD)/rtl/soc_top.v $(PWD)/rtl/uart.v $(PWD)/rtl/spi.v $(PWD)/rtl/gpio.v $(PWD)/rtl/timer.v $(PWD)/rtl/jtag_tap.v" \
+	    WAVES=0
+
 locked:
 	rm -rf $(PWD)/sim_build
 	$(MAKE) -f $(shell cocotb-config --makefiles)/Makefile.sim \
 	    TOPLEVEL=dfx_locked_soc COCOTB_TEST_MODULES=test_locked_scan \
 	    VERILOG_SOURCES="$(PWD)/rtl/dfx_locked_soc.v $(PWD)/rtl/scan_chain_locked.v $(PWD)/rtl/soc_top.v $(PWD)/rtl/uart.v $(PWD)/rtl/spi.v $(PWD)/rtl/gpio.v $(PWD)/rtl/timer.v $(PWD)/rtl/jtag_tap.v" \
 	    WAVES=0
-
-include $(shell cocotb-config --makefiles)/Makefile.sim
 
 agent:
 	/usr/bin/python3 -m ai_agent.orchestrator --target 0.95 --seed 42
@@ -68,4 +77,4 @@ wave:
 	fst2vcd $(PWD)/sim_build/$(TOPLEVEL).fst > $(PWD)/waves.vcd
 	gtkwave $(PWD)/waves.vcd &
 
-.PHONY: agent agent-skip-sim experiments paper paper-check paper-access integrity wave locked
+.PHONY: agent agent-skip-sim experiments paper paper-check paper-access integrity wave locked jtagfull
