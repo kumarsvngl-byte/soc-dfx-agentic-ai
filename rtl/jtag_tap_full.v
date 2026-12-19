@@ -17,9 +17,15 @@
 `timescale 1ns/1ps
 
 module jtag_tap_full #(
-    parameter [31:0] IDCODE_VALUE = 32'h01234567,
+    // IEEE 1149.1 device identification register fields:
+    //   [31:28] VERSION, [27:12] PART NUMBER, [11:1] MANUFACTURER ID
+    //   (JEDEC JEP106), [0] = 1 (required).
+    parameter [3:0]  IDCODE_VERSION = 4'h0,
+    parameter [15:0] IDCODE_PARTNO = 16'h1234,
+    parameter [10:0] IDCODE_MANID  = 11'h3B3,   // placeholder (not a JEDEC assignment)
     parameter BSR_WIDTH = 8
 )(
+
     input tck,
     input tms,
     input tdi,
@@ -50,6 +56,9 @@ module jtag_tap_full #(
     wire capture_dr = (state == CAPDR);
     wire update_ir = (state == UPDTIR);
     wire update_dr = (state == UPDTDR);
+
+    wire [31:0] idcode_register =
+        {IDCODE_VERSION, IDCODE_PARTNO, IDCODE_MANID, 1'b1};
 
     // selected DR serial output (bit0 first)
     reg sel_out;
@@ -100,7 +109,7 @@ module jtag_tap_full #(
             else if (shift_ir)
                 ir_shift <= {tdi, ir_shift[4:1]};
             if (capture_dr) begin
-                idcode_reg <= IDCODE_VALUE;
+                idcode_reg <= idcode_register;
                 if (ir_latch == IR_SAMPLE || ir_latch == IR_EXTEST)
                     bsr_shift <= b_p;
             end else if (shift_dr) begin
@@ -134,7 +143,7 @@ module jtag_tap_full #(
         state = TLR;
         ir_shift = 5'b11101;
         ir_latch = IR_IDCODE;
-        idcode_reg = IDCODE_VALUE;
+        idcode_reg = {IDCODE_VERSION, IDCODE_PARTNO, IDCODE_MANID, 1'b1};
         bypass_reg = 1'b0;
         bsr_shift = {BSR_WIDTH{1'b0}};
         bsr_update = {BSR_WIDTH{1'b0}};

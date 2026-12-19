@@ -6,7 +6,9 @@
 
 module dfx_jtag_soc #(
     parameter SCAN_WIDTH = 8,
-    parameter [31:0] IDCODE_VALUE = 32'h01234567
+    parameter [3:0]  IDCODE_VERSION = 4'h0,
+    parameter [15:0] IDCODE_PARTNO = 16'h1234,
+    parameter [10:0] IDCODE_MANID = 11'h3B3
 )(
     input clk,
     input rst,
@@ -40,7 +42,10 @@ module dfx_jtag_soc #(
         .tck(tck), .tms(tms), .tdi(tdi), .tdo(unused_tdo)
     );
 
-    jtag_tap_full #(.IDCODE_VALUE(IDCODE_VALUE), .BSR_WIDTH(8)) u_jtag_full(
+    jtag_tap_full #(.IDCODE_VERSION(IDCODE_VERSION),
+                    .IDCODE_PARTNO(IDCODE_PARTNO),
+                    .IDCODE_MANID(IDCODE_MANID),
+                    .BSR_WIDTH(8)) u_jtag_full(
         .tck(tck), .tms(tms), .tdi(tdi), .trst_n(trst_n), .tdo(tdo),
         .b_p(b_p), .b_po(b_po)
     );
