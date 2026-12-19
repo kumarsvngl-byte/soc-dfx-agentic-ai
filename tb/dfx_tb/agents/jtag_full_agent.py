@@ -41,7 +41,7 @@ IR_EXTEST, IR_IDCODE, IR_SAMPLE, IR_BYPASS = 0b00000, 0b00001, 0b00010, 0b11111
 
 
 class JtagFullAgent:
-    def __init__(self, dut, coverage):
+    def __init__(self, dut, coverage, instance="u_jtag_full"):
         self.dut = dut
         self.coverage = coverage
         self.logger = logging.getLogger("jtag_full_agent")
@@ -49,7 +49,7 @@ class JtagFullAgent:
         self.tms = dut.tms
         self.tdi = dut.tdi
         self.tdo = dut.tdo
-        self.state_reg = resolve(dut, "u_jtag_full.state")
+        self.state_reg = resolve(dut, f"{instance}.state")
         self.sb = Scoreboard("jtag_tap_fsm", self.logger)
         self.scoreboards = [self.sb]
         self.model_state = TLR

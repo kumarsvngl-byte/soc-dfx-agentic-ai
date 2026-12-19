@@ -1,5 +1,5 @@
 # SoC DFx agentic-AI verification (cocotb + Icarus), DUT = dfx_wrapped_soc
-#   make                        # all DFx tests, waveforms on (WAVES=1)
+#   make                        # all DFx tests, waveforms on (WAVES=0)
 #   make WAVES=0                # faster, no waveforms
 #   make agent                  # full agentic loop (plan->patterns->sim->closure)
 #   make agent-skip-sim         # offline: patterns + fault-sim + triage only
@@ -45,6 +45,13 @@ jtagfull:
 	    VERILOG_SOURCES="$(PWD)/rtl/dfx_jtag_soc.v $(PWD)/rtl/jtag_tap_full.v $(PWD)/rtl/scan_chain.v $(PWD)/rtl/soc_top.v $(PWD)/rtl/uart.v $(PWD)/rtl/spi.v $(PWD)/rtl/gpio.v $(PWD)/rtl/timer.v $(PWD)/rtl/jtag_tap.v" \
 	    WAVES=0
 
+chiplet:
+	rm -rf $(PWD)/sim_build
+	$(MAKE) -f $(shell cocotb-config --makefiles)/Makefile.sim \
+	    TOPLEVEL=chiplet_dft_top COCOTB_TEST_MODULES=test_chiplet_dft \
+	    VERILOG_SOURCES="$(PWD)/rtl/chiplet_dft_top.v $(PWD)/rtl/jtag_tap_full.v $(PWD)/rtl/scan_chain_locked.v $(PWD)/rtl/scan_chain.v $(PWD)/rtl/soc_top.v $(PWD)/rtl/uart.v $(PWD)/rtl/spi.v $(PWD)/rtl/gpio.v $(PWD)/rtl/timer.v $(PWD)/rtl/jtag_tap.v" \
+	    WAVES=0
+
 locked:
 	rm -rf $(PWD)/sim_build
 	$(MAKE) -f $(shell cocotb-config --makefiles)/Makefile.sim \
@@ -77,4 +84,4 @@ wave:
 	fst2vcd $(PWD)/sim_build/$(TOPLEVEL).fst > $(PWD)/waves.vcd
 	gtkwave $(PWD)/waves.vcd &
 
-.PHONY: agent agent-skip-sim experiments paper paper-check paper-access integrity wave locked jtagfull
+.PHONY: agent agent-skip-sim experiments paper paper-check paper-access integrity wave locked jtagfull chiplet
