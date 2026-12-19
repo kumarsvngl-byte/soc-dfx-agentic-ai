@@ -4,9 +4,9 @@
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{url}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{url}
 \usepackage{textcomp}
 
 \usepackage{bm}
@@ -40,8 +40,7 @@ Simulation and Diagnosis for Closed-Loop Scan and JTAG Testing}
 \uppercase{Geethu K. S.}\authorrefmark{2}, AND
 \uppercase{M. Santosh Kumar}\authorrefmark{2}}
 
-\address[1]{SmartSoC Solutions Pvt. Ltd., Bengaluru, India
-(e-mail: sandeep.vangala@smartsocs.com)}
+\address[1]{SmartSoC Solutions Pvt. Ltd., Bengaluru, India (e-mail: sandeep.vangala@smartsocs.com)}
 \address[2]{Department of Electronics and Communication Engineering,
 Malla Reddy (MR) Deemed to be University, India (e-mail:
 kumarani@mrdu.edu.in; geethukarunasudhamony@gmail.com;
@@ -51,8 +50,7 @@ mskreddy.ece@mrdu.edu.in)}
 {Vangala \headeretal: Deterministic-Core Agentic DFx Verification}
 {Vangala \headeretal: Deterministic-Core Agentic DFx Verification}
 
-\corresp{Corresponding author: Sandeep Kumar Vangala
-(e-mail: sandeep.vangala@smartsocs.com).}
+\corresp{Corresponding author: Sandeep Kumar Vangala (e-mail: sandeep.vangala@smartsocs.com).}
 
 \begin{abstract}
 Design-for-testability (DFx) verification of system-on-chips (SoCs)
@@ -731,6 +729,67 @@ Blackboard.load+recap (\texttt{--history}) & 0.08\,ms \\
 \end{tabular}
 \end{table}
 
+\section{DFx Access Security: Key-Gated Scan Segment}
+\label{sec:security}
+Shared scan/JTAG access is an attack surface: anyone who can shift
+the chain can read internal responses or write state, a concern
+now standardized around chiplets (IEEE~1838) and embedded
+instruments (IEEE~1687 locking SIBs) \cite{ieee1838,ieee1687} and
+addressed with encryption/integrity countermeasures reporting
+$<$1\% area and test-time overhead on multi-million-gate designs
+\cite{suzano2025,suzano2024}.  Our agents inherit this threat
+model: an autonomous executor that can drive scan must not be
+able to open the segment without authorization.  We therefore
+prototype a locking-SIB-style gate in the wrapped SoC
+(\texttt{scan\_chain\_locked}): the segment powers up locked
+(shifts blocked, \texttt{scan\_out} forced 0); a correct key
+unlocks it; wrong keys increment an attempt counter and trigger
+lockout after $M$ failures (further keys ignored until the
+security controller relocks); relock clears counter and lockout.
+Three cocotb tests verify power-up blocking, wrong-key lockout
+(correct key rejected during lockout), and correct unlock with
+readout integrity (3/3 PASS, 8.3\,$\mu$s simulated).
+
+Table~\ref{tab:security} quantifies both sides honestly.
+Exhaustive key search needs $\lceil 2^K/M\rceil$ lockout rounds
+($K$ key bits, $M$ attempts); the prototype setting ($K{=}8$,
+$M{=}3$) falls in 86 rounds by design---a functional test vehicle,
+not a production key length.  At $K{=}32$, $M{=}1000$ exhaustive
+recovery needs $1.43\times10^9$ rounds (mean $2.15\times10^9$
+trials), and legitimate unlock costs 2 cycles (3.1\% of a 32-flop
+pattern's 64 shift cycles; amortized to $<$0.1\% over a session).
+Gate-count estimates (1 DFF $\approx$ 6 GE; comparator $\approx$ 4
+GE/bit; counter $\approx$ 5 GE/bit) give 205 GE of lock logic for
+$K{=}32$: 107\% of an 8-flop chain (prototype scale---lock logic
+dominates, as expected), 3.3\% of a 1024-flop chain, and
+$\ll$1\% once amortized over an SoC---consistent in direction with
+\cite{suzano2025} at production scale, while our absolute numbers
+remain prototype-bound and are reported as such.
+
+\begin{table}[!t]
+\caption{Locked-scan security measurements (prototype).}
+\label{tab:security}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Config & Brute-force (rounds/trials) & Lock GE & Unlock \\
+\midrule
+$K{=}8,M{=}3,W{=}8$ (tested) & 86 rounds & 69 (144\% of chain) & 2 cyc \\
+$K{=}32,M{=}1000,W{=}32$ & $1.43\times10^9$ rounds & 205 (107\%) & 2 cyc (3.1\%) \\
+$K{=}32,M{=}1000,W{=}1024$ & $1.43\times10^9$ rounds & 205 (3.3\%) & 2 cyc \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Limitations: the key is a static compile-time constant (no
+per-die diversification, no encrypted transfer as in
+\cite{suzano2025}); lockout recovery trusts the separate
+\texttt{lock\_cmd} controller; side-channel leakage (power/timing
+of the compare) is out of scope.  The contribution is a verified
+mechanical gate integrated with the agent loop---ExecutorAgent
+patterns are inert until the (external) security controller
+unlocks---rather than a cryptographic claim.
+
 \section{Discussion}
 \label{sec:disc}
 \textbf{Why is detection trivial here, and what is the contribution?}
@@ -944,6 +1003,24 @@ Available: \url{https://www.cadence.com/en_US/home/company/newsroom/press-releas
 \bibitem{synopsys2026} Synopsys, ``Agentic AI drives verification
 closure and thermal analysis,'' Synopsys Blog, Sep. 2026. [Online].
 Available: \url{https://www.synopsys.com/blogs/chip-design/agentic-ai-drives-verification-closure-thermal-analysis.html}
+
+\bibitem{ieee1838} \emph{IEEE Standard for Test Access Architecture
+for Three-Dimensional Stacked Integrated Circuits},
+IEEE Std.~1838-2019, 2020, doi:10.1109/IEEESTD.2020.9036129.
+
+\bibitem{ieee1687} \emph{IEEE Standard for Access and Control of
+Embedded Instrumentation}, IEEE Std.~1687-2014, 2014.
+
+\bibitem{suzano2025} J.~Suzano, A.~Philippe, F.~Abouzeid,
+G.~Di~Natale, and P.~Roche, ``Enhancing DFT security in
+chiplet-based systems with encryption and integrity checking,''
+\emph{IEEE J. Emerging Sel. Topics Circuits Syst.}, vol.~15,
+no.~3, pp.~493--505, Sep. 2025, doi:10.1109/JETCAS.2025.3592984.
+
+\bibitem{suzano2024} J.~Suzano, A.~Chastand, E.~Valea,
+G.~Di~Natale, and A.~Philippe, ``IEEE 1838 compliant scan
+encryption and integrity for 2.5/3D ICs,'' in \emph{Proc. IEEE
+European Test Symp. (ETS)}, 2024, doi:10.1109/ETS61313.2024.10567195.
 
 \bibitem{cocotb} Cocotb developers, ``cocotb documentation,''
 [Online]. Available: \url{https://docs.cocotb.org}. Accessed: 2026.

@@ -1,0 +1,61 @@
+{
+  "K8": {
+    "key_bits": 8,
+    "key_space": 256,
+    "trials_for_unlock_exhaustive": 86,
+    "mean_trials_random_key": 128.5,
+    "unlock_cycles_mean": 257.0,
+    "unlock_cycles_correct_first_try": 2
+  },
+  "K16": {
+    "key_bits": 16,
+    "key_space": 65536,
+    "trials_for_unlock_exhaustive": 21846,
+    "mean_trials_random_key": 32768.5,
+    "unlock_cycles_mean": 65537.0,
+    "unlock_cycles_correct_first_try": 2
+  },
+  "K32": {
+    "key_bits": 32,
+    "key_space": 4294967296,
+    "trials_for_unlock_exhaustive": 1431655766,
+    "mean_trials_random_key": 2147483648.5,
+    "unlock_cycles_mean": 4294967297.0,
+    "unlock_cycles_correct_first_try": 2
+  },
+  "K64": {
+    "key_bits": 64,
+    "key_space": 18446744073709551616,
+    "trials_for_unlock_exhaustive": 6148914691236517206,
+    "mean_trials_random_key": 9.223372036854776e+18,
+    "unlock_cycles_mean": 1.8446744073709552e+19,
+    "unlock_cycles_correct_first_try": 2
+  },
+  "gates_w8_k8_m3": {
+    "width": 8,
+    "baseline_ge": 48,
+    "lock_logic_ge": 69,
+    "total_ge": 117,
+    "overhead_pct_of_chain": 143.75
+  },
+  "gates_w32_k32_m1000": {
+    "width": 32,
+    "baseline_ge": 192,
+    "lock_logic_ge": 205,
+    "total_ge": 397,
+    "overhead_pct_of_chain": 106.77083333333333
+  },
+  "gates_w1024_k32_m1000": {
+    "width": 1024,
+    "baseline_ge": 6144,
+    "lock_logic_ge": 205,
+    "total_ge": 6349,
+    "overhead_pct_of_chain": 3.3365885416666665
+  },
+  "unlock_overhead": {
+    "unlock_cycles_correct_key": 2,
+    "shift_cycles_w8": 16,
+    "shift_cycles_w32": 64,
+    "overhead_pct_w32": 3.125
+  }
+}
